@@ -660,6 +660,17 @@
                     <iframe id="yt-main-iframe" class="w-full h-full" src="https://www.youtube-nocookie.com/embed/zSWdZVtXT7E?rel=0" title="YouTube video player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                     <video id="yt-fallback-video" class="hidden w-full h-full object-cover" src="avocado_plane.mp4" controls loop playsinline></video>
                 </div>
+                <!-- 精選 YouTube 影片選單 -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="list-video" class="w-4 h-4 text-red-400"></i>
+                            <span>精選推薦片單（點擊立即播放）</span>
+                        </h3>
+                        <span class="text-[11px] text-white/50">支援內嵌切換</span>
+                    </div>
+                    <div id="yt-playlist-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-white/60">
                     <span>註：沙盒預覽環境（無網域）會觸發 YouTube Error 153；部署至網頁或 Live Server 即可正常內嵌播放。</span>
                     <div class="flex flex-wrap items-center gap-3">
@@ -902,6 +913,7 @@
         ];
 
         const SHOWS = [
+            { title: '六人行 (Friends) 精選爆笑集', cat: '經典喜劇 · YouTube', ep: '點擊直接播放專選影片集', ytId: 'oX9G3W4K2xM', img: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=600&q=80' },
             { title: '飛翔的視角：世界機場解密', cat: '旅遊紀實', ep: '第 1 季 · 共 6 集', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=80' },
             { title: '主廚的深夜餐桌', cat: '美食探索', ep: '第 2 季 · 共 8 集', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80' },
             { title: '極光與冰島公路之旅', cat: '自然人文', ep: '特別篇 · 55 分鐘', img: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80' },
@@ -914,6 +926,15 @@
             { title: '極速方程式：幕後直擊', cat: '實境綜藝', ep: '第 6 季 · 共 10 集', img: 'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80' },
             { title: '北歐極簡生活提案', cat: '旅遊紀實', ep: '第 1 季 · 共 6 集', img: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80' },
             { title: '星夜露營與手作料理', cat: '實境綜藝', ep: '第 2 季 · 共 8 集', img: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80' }
+        ];
+
+        const YOUTUBE_PLAYLIST = [
+            { id: 'oX9G3W4K2xM', title: 'Friends 六人行精選爆笑集', tag: '經典喜劇', desc: '官方精選經典橋段，最適合搭機輕鬆看！' },
+            { id: 'zSWdZVtXT7E', title: '星際效應 官方預告片', tag: '電影預告', desc: 'Interstellar - 4K 太空視覺饗宴' },
+            { id: 'jfKfPfyJRdk', title: 'Lofi Girl · 高空舒壓讀書音樂', tag: '音樂電台', desc: '24/7 放鬆 Lo-Fi 節奏，飛行伴侶' },
+            { id: 'ByXuk9QqQkk', title: '神隱少女 官方預告片', tag: '吉卜力動畫', desc: '宮崎駿經典代表作重溫' },
+            { id: 'Way9Dexny3w', title: '沙丘：第二部 官方預告', tag: '院線強片', desc: '史詩級科幻沙漠冒險' },
+            { id: 'giXco2jaZ_4', title: '捍衛戰士：獨行俠 預告', tag: '航空大片', desc: '震撼空戰畫面與引擎音效' }
         ];
 
         const DUTYFREE = [
@@ -1359,8 +1380,10 @@
             `).join('');
 
             document.getElementById('shows-grid').innerHTML = SHOWS.map(s => `
-                <div class="glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer" onclick="showToast('正在載入節目：${s.title}')">
-                    <div class="h-40 bg-cover bg-center" style="background-image:url('${s.img}')"></div>
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer" onclick="${s.ytId ? `showSection('youtube'); playEmbeddedYouTube('${s.ytId}', '${s.title}')` : `showToast('正在載入節目：${s.title}')`}">
+                    <div class="h-40 bg-cover bg-center relative" style="background-image:url('${s.img}')">
+                        ${s.ytId ? `<span class="absolute top-2 right-2 text-[10px] bg-red-600 text-white font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">▶ YouTube</span>` : ''}
+                    </div>
                     <div class="p-4">
                         <span class="text-[10px] text-lime-400 font-semibold">${s.cat}</span>
                         <h3 class="font-bold text-sm mt-0.5">${s.title}</h3>
@@ -1369,62 +1392,20 @@
                 </div>
             `).join('');
 
-            document.getElementById('dutyfree-grid').innerHTML = DUTYFREE.map(d => `
-                <div class="glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
-                    <div class="h-44 bg-cover bg-center" style="background-image:url('${d.img}')"></div>
-                    <div class="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                            <h3 class="font-bold text-sm">${d.name}</h3>
-                            <p class="text-xs text-white/60 mt-1">${d.desc}</p>
+            const ytGrid = document.getElementById('yt-playlist-grid');
+            if (ytGrid) {
+                ytGrid.innerHTML = YOUTUBE_PLAYLIST.map(v => `
+                    <button onclick="playEmbeddedYouTube('${v.id}', '${v.title}')" class="glass-card rounded-2xl p-3.5 text-left flex items-start gap-3 hover:border-red-500/50 transition group">
+                        <div class="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0 group-hover:scale-105 transition">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
                         </div>
-                        <div class="mt-4 flex items-center justify-between">
-                            <span class="font-bold text-lime-400 text-sm">${d.price}</span>
-                            <button onclick="addToCart('${d.name}')" class="text-xs bg-lime-600 hover:bg-lime-500 text-white px-3 py-1.5 rounded-lg transition">加入購物車</button>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[10px] text-red-400 font-semibold">${v.tag}</span>
+                            <h4 class="text-xs font-bold text-white truncate mt-0.5">${v.title}</h4>
+                            <p class="text-[11px] text-white/55 truncate mt-0.5">${v.desc}</p>
                         </div>
-                    </div>
-                </div>
-            `).join('');
-
-            document.getElementById('dining-grid').innerHTML = DINING.map(d => `
-                <div class="glass-card rounded-2xl overflow-hidden flex flex-col sm:flex-row">
-                    <div class="h-44 sm:h-auto sm:w-48 bg-cover bg-center shrink-0" style="background-image:url('${d.img}')"></div>
-                    <div class="p-5 flex flex-col justify-between">
-                        <div>
-                            <span class="text-[10px] bg-lime-500/20 text-lime-300 px-2 py-0.5 rounded-full font-semibold">${d.tag}</span>
-                            <h3 class="font-bold text-base mt-2">${d.name}</h3>
-                            <p class="text-xs text-white/65 mt-1.5 leading-relaxed">${d.desc}</p>
-                        </div>
-                        <button onclick="showToast('已預約餐點：${d.name}')" class="mt-4 w-fit text-xs bg-white/10 hover:bg-lime-600 text-white px-4 py-2 rounded-xl transition">預約此餐點</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function playMusic(title) {
-            isMusicPlaying = true;
-            document.getElementById('music-now-playing').classList.remove('hidden');
-            document.getElementById('music-now-playing').classList.add('flex');
-            document.getElementById('music-track-name').textContent = title;
-
-            document.getElementById('mini-player').classList.remove('hidden');
-            document.getElementById('mini-player').classList.add('flex');
-            document.getElementById('mini-player-title').textContent = title;
-            document.getElementById('mini-player-icon').setAttribute('data-lucide', 'pause');
-            document.getElementById('mini-player-disc').classList.add('animate-spin');
-            lucide.createIcons();
-            showToast(`正在播放：${title}`);
-        }
-
-        function toggleMiniPlayer() {
-            isMusicPlaying = !isMusicPlaying;
-            const icon = document.getElementById('mini-player-icon');
-            const disc = document.getElementById('mini-player-disc');
-            if (isMusicPlaying) {
-                icon.setAttribute('data-lucide', 'pause');
-                disc.classList.add('animate-spin');
-            } else {
-                icon.setAttribute('data-lucide', 'play');
-                disc.classList.remove('animate-spin');
+                    </button>
+                `).join('');
             }
             lucide.createIcons();
         }
