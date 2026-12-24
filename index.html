@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTERNATIONAL PEANUT ORGANIZATION | 國際花生組織</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120a07;--ink:#F3E9D8;--muted:#A8917F;--gold:#E6C77E;--gold2:#C5A059;--gold3:#8C6B2E;--line:rgba(230,199,126,.16);--glass:linear-gradient(145deg,rgba(255,244,222,.07),rgba(255,244,222,.02));--err:#ff8b7c;--font-family:'Noto Sans TC',sans-serif;--font-en:'Montserrat',sans-serif;--serif:'Noto Sans TC',sans-serif;--accent-gold:#C5A059;--text-muted:#A8917F;--primary-color:#E6C77E;--error-red:#ff8b7c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-family);color:var(--ink);min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:28px 18px 40px;-webkit-font-smoothing:antialiased;background:radial-gradient(700px 420px at 10% -5%,rgba(230,199,126,.16),transparent 60%),radial-gradient(600px 500px at 100% 100%,rgba(179,38,30,.16),transparent 60%),radial-gradient(rgba(230,199,126,.06) 1px,transparent 1px) 0 0/22px 22px,var(--bg);background-attachment:fixed}
+.lc{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+.container{width:100%;max-width:440px;margin:auto}
+.hidden{display:none!important}
+#login-view,#home-view{animation:viewIn .6s cubic-bezier(.16,1,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+:is(button,a):focus-visible,.bucket:focus-visible{outline:3px solid rgba(230,199,126,.55);outline-offset:2px}
+/* 登入 */
+.hero{text-align:center;margin-bottom:28px}
+.logo-ring{position:relative;width:104px;height:104px;margin:0 auto 22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#3a261e,#1a0f0b);box-shadow:0 0 0 1px rgba(230,199,126,.3),0 20px 50px -10px rgba(0,0,0,.7),0 0 60px rgba(230,199,126,.18)}
+.logo-ring::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(transparent 0,var(--gold) 20%,transparent 40%,transparent 60%,var(--gold2) 80%,transparent);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:spin 8s linear infinite}
+.brand-en{font-family:var(--font-en);font-size:10px;letter-spacing:4px;color:var(--gold2);font-weight:700;margin-bottom:8px}
+.brand-zh{font-family:var(--serif);font-size:32px;font-weight:700;letter-spacing:4px;background:linear-gradient(180deg,#FBEBC0,#C5A059);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{font-size:13px;color:var(--muted);margin-top:10px}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:26px 22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 30px 60px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,244,222,.08)}
+.form-group{margin-bottom:18px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;letter-spacing:1px}
+.field{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:0 14px;color:var(--muted);transition:all .2s}
+.field:focus-within{border-color:var(--gold2);color:var(--gold);box-shadow:0 0 0 4px rgba(230,199,126,.12)}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px;padding:15px 0}
+.field input::placeholder{color:#6f5d51}
+.suffix{color:var(--muted);font-family:var(--font-en);font-size:13px;font-weight:600;white-space:nowrap}
+.pwd-toggle{background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;display:flex;margin-right:-6px}
+.pwd-toggle:hover{color:var(--gold)}
+.msg-box{margin-top:14px;font-size:13px;text-align:center;font-weight:500;color:var(--err);min-height:18px}
+.foot{text-align:center;font-size:11px;color:#6f5d51;letter-spacing:1px;margin-top:22px}
+#login-view .gold-btn{margin-top:6px}
+/* 載入 */
+.loading-view{text-align:center;padding:60px 10px;animation:fadeIn .4s}
+.loading-logo{position:relative;width:110px;height:110px;margin:0 auto 26px;display:flex;align-items:center;justify-content:center}
+.loading-logo::before,.loading-logo::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(230,199,126,.5);animation:ripple 2s infinite ease-out}
+.loading-logo::after{animation-delay:1s}
+@keyframes ripple{from{transform:scale(.6);opacity:.9}to{transform:scale(1.3);opacity:0}}
+.loading-logo svg{animation:pulseNut 1.5s infinite ease-in-out}
+@keyframes pulseNut{50%{transform:scale(1.12) rotate(3deg)}}
+.loading-title{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:4px;color:var(--gold);margin-bottom:8px}
+.loading-text{font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:28px}
+.loading-progress-bar{width:100%;height:4px;background:rgba(255,244,222,.08);border-radius:10px;overflow:hidden}
+.loading-progress-fill{width:0;height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold));border-radius:10px;box-shadow:0 0 12px rgba(230,199,126,.7);transition:width 3s linear}
+/* 首頁 */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.user-badge{padding:6px 14px;border:1px solid rgba(230,199,126,.4);color:var(--gold);border-radius:20px;font-size:11.5px;font-weight:700;letter-spacing:1.5px;background:rgba(230,199,126,.06)}
+.user-badge[data-role="教祖"]{background:linear-gradient(135deg,#F0D690,#C5A059);color:#2A1B17;border-color:transparent}
+.user-badge[data-role="副教祖"]{background:rgba(230,199,126,.18);color:#F6E3AE}
+.user-badge[data-role="ADMIN"]{background:var(--ink);color:#2A1B17;border-color:transparent}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,244,222,.05);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.icon-btn:hover{color:var(--err);border-color:rgba(255,139,124,.5)}
+.greet{margin-bottom:20px}
+.greeting-time{font-size:11.5px;color:var(--gold2);font-weight:700;letter-spacing:3px}
+.member-name{font-family:var(--serif);font-size:34px;font-weight:700;color:var(--ink);line-height:1.25;word-break:break-word}
+.mcard{position:relative;overflow:hidden;border-radius:24px;padding:22px;min-height:210px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:16px;background:linear-gradient(135deg,#3d2a21 0%,#1c110d 55%,#2b1c15 100%);border:1px solid rgba(230,199,126,.35);box-shadow:0 30px 50px -20px rgba(0,0,0,.8),0 0 40px rgba(230,199,126,.08)}
+.mcard::before{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,236,190,.2),transparent);transform:rotate(12deg);animation:shine 5.5s infinite ease-in-out}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.mcard::after{content:"";position:absolute;right:-70px;top:-70px;width:200px;height:200px;border-radius:50%;border:1px solid rgba(230,199,126,.16);box-shadow:0 0 0 26px rgba(230,199,126,.04),0 0 0 52px rgba(230,199,126,.025);pointer-events:none}
+.mcard>*{position:relative;z-index:1}
+.mc-top{display:flex;align-items:center;gap:10px}
+.mc-org{font-family:var(--font-en);font-size:8.5px;letter-spacing:2.5px;color:var(--gold);font-weight:700;line-height:1.6}
+.mc-label{font-size:10px;letter-spacing:2.5px;color:var(--muted);font-weight:700;margin-top:16px}
+.point-value{font-family:var(--font-en);font-size:50px;font-weight:700;line-height:1.1;letter-spacing:1px;background:linear-gradient(180deg,#FBEBC0,#C5A059);-webkit-background-clip:text;background-clip:text;color:transparent}
+.point-value.negative{background:linear-gradient(180deg,#ffc2b8,#e5594a);-webkit-background-clip:text;background-clip:text}
+.mc-bottom{display:flex;align-items:flex-end;justify-content:space-between}
+.mc-k{font-size:9px;letter-spacing:2px;color:var(--muted);font-weight:700}
+.mc-v{font-family:var(--font-en);font-size:15px;letter-spacing:3px;color:var(--ink);font-weight:600;margin-top:2px}
+.point-search-btn{width:38px;height:38px;border-radius:50%;border:1px solid rgba(230,199,126,.45);color:var(--gold);background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.point-search-btn:hover{background:var(--gold);color:#2A1B17;transform:scale(1.06)}
+.feature{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:12px;border-radius:20px;border:1px solid rgba(230,199,126,.4);background:linear-gradient(120deg,#5c1c15 0%,#2b130f 60%,#1d120e);cursor:pointer;font-family:inherit;color:var(--ink);text-align:left;transition:all .25s;box-shadow:0 14px 30px -12px rgba(0,0,0,.7)}
+.feature::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(230,199,126,.28),transparent 65%)}
+.feature:hover{transform:translateY(-2px);border-color:var(--gold)}
+.feature .ico{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#F0D690,#C5A059 55%,#9C7A36);color:#2A1B17;display:flex;align-items:center;justify-content:center;flex-shrink:0;z-index:1}
+.feature .tx{flex:1;z-index:1}.feature b{display:block;font-family:var(--serif);font-size:16px;letter-spacing:2px;color:#F6E3AE}.feature small{font-size:11px;color:var(--muted)}
+.beta-badge{z-index:1;background:var(--gold);color:#2A1B17;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;font-family:var(--font-en)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:15px 14px;border-radius:18px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;text-decoration:none;font-family:inherit;text-align:left;transition:all .2s}
+.tile:hover{transform:translateY(-3px);border-color:rgba(230,199,126,.5);box-shadow:0 12px 24px -12px rgba(0,0,0,.7)}
+.tile .ti{width:38px;height:38px;border-radius:12px;background:rgba(230,199,126,.1);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.tile b{display:block;font-size:13px}.tile span{font-size:10.5px;color:var(--muted)}
+.next{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px dashed rgba(230,199,126,.35);margin-bottom:12px;background:rgba(230,199,126,.04)}
+.next .ti{width:40px;height:40px;border-radius:12px;background:rgba(230,199,126,.12);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.next .nx{flex:1;min-width:0}.next small{font-family:var(--font-en);font-size:9px;letter-spacing:2.5px;color:var(--gold2);font-weight:700}
+.next b{display:block;font-size:14px;margin:2px 0 1px}.next span{font-size:11px;color:var(--muted)}
+.next .cnt{font-size:12px;color:var(--gold);text-align:right;white-space:nowrap}.next .cnt b{display:inline;font-family:var(--font-en);font-size:24px;margin-right:2px}
+.announcement-box{position:relative;padding:20px 20px 20px 24px;border-radius:20px;border:1px solid var(--line);background:var(--glass);overflow:hidden}
+.announcement-box::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--gold),var(--gold3))}
+.announcement-header{font-size:10.5px;color:var(--gold2);font-weight:700;letter-spacing:2.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.announcement-title{font-family:var(--serif);font-size:17px;font-weight:700;color:#F6E3AE;margin-bottom:8px}
+.announcement-content{font-size:13.5px;line-height:1.85;color:#d9ccba;white-space:pre-wrap}
+.announcement-img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:14px}
+.admin-section{margin-top:22px;padding-top:18px;border-top:1px dashed rgba(230,199,126,.25)}
+.admin-title{font-family:var(--font-en);font-size:11px;color:var(--gold2);font-weight:700;text-align:center;margin-bottom:8px;letter-spacing:2px}
+/* 彈窗（深色） */
+.modal-overlay{position:fixed;inset:0;background:rgba(8,4,2,.72);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;backdrop-filter:blur(6px);animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-card{background:linear-gradient(180deg,#2a1a14,#1b100c);width:100%;max-width:440px;border-radius:24px;border:1px solid rgba(230,199,126,.25);box-shadow:0 30px 70px -10px rgba(0,0,0,.8);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1)}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:rgba(255,244,222,.03)}
+.modal-title{font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:2px;color:#F6E3AE;display:flex;align-items:center;gap:10px}
+.modal-title .lc{color:var(--gold)}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;transition:color .2s;display:flex;padding:4px}
+.modal-close:hover{color:var(--gold)}
+.modal-body{padding:22px;max-height:380px;overflow-y:auto;font-size:13.5px;line-height:1.9;color:#d9ccba}
+.modal-footer{padding:14px 22px;background:rgba(0,0,0,.2);border-top:1px solid var(--line);text-align:right}
+.modal-footer .btn-primary{width:110px;padding:10px;border:none;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;letter-spacing:1px;background:linear-gradient(135deg,#F0D690,#C5A059 55%,#9C7A36);color:#2A1B17;box-shadow:0 6px 16px rgba(197,160,89,.25)}
+.calendar-list{display:flex;flex-direction:column;gap:12px}
+.calendar-card-item{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;align-items:center;gap:14px;transition:all .2s}
+.calendar-card-item:hover{border-color:rgba(230,199,126,.5);transform:translateY(-2px)}
+.calendar-card-item.past{opacity:.45}
+.calendar-card-item.past .calendar-title-text{text-decoration:line-through}
+.calendar-card-item.today{border-color:var(--gold);background:rgba(230,199,126,.1)}
+.calendar-icon-box{width:46px;height:46px;background:rgba(230,199,126,.1);border:1px solid rgba(230,199,126,.3);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0}
+.calendar-info{display:flex;flex-direction:column;gap:5px;flex-grow:1;min-width:0}
+.calendar-date-badge{width:fit-content;padding:2px 10px;background:rgba(230,199,126,.12);color:var(--gold);border-radius:6px;font-size:11.5px;font-weight:700;font-family:var(--font-en)}
+.calendar-title-text{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.45;word-break:break-word}
+/* ===== 求籤 ===== */
+.modal-card.dark{background:#261813;border-color:#4E3630}
+.dark .modal-header{background:#2f1f1a;border-color:#4E3630}
+.dark .modal-title{color:#E8D9B9}.dark .modal-title .lc{color:#E6C77E}
+.dark .modal-close{color:#a8917f}.dark .modal-close:hover{color:#E6C77E}
+.dark .modal-footer{background:#2f1f1a;border-color:#4E3630}
+
+.modal-body.fb{padding:0;max-height:66vh;max-height:66dvh;background:radial-gradient(ellipse at 50% 0,#4a2f27 0,#261813 72%)}
+.fortune-wrap{position:relative;padding:20px 20px 22px;text-align:center}
+.f-title{font-family:'Noto Sans TC',sans-serif;font-size:24px;font-weight:700;letter-spacing:10px;text-indent:10px;color:#E6C77E;text-shadow:0 2px 14px rgba(230,199,126,.35)}
+.f-sub{font-family:var(--font-en);font-size:10px;letter-spacing:5px;color:#a8917f;margin-top:2px}
+.fortune-note{font-size:11px;color:#8d776a;letter-spacing:.5px;margin-top:16px}
+.lantern{position:absolute;top:22px;width:28px;height:36px;border-radius:45%;background:radial-gradient(circle at 35% 30%,#e0554a,#8a1912);box-shadow:0 0 18px rgba(217,69,58,.55);border:1px solid rgba(230,199,126,.4);transform-origin:50% -22px;animation:sway 3.4s infinite ease-in-out}
+.lantern::before{content:"";position:absolute;left:50%;top:-16px;width:1.5px;height:16px;background:#C5A059;transform:translateX(-50%)}
+.lantern::after{content:"";position:absolute;left:50%;bottom:-10px;width:2px;height:10px;background:#E6C77E;transform:translateX(-50%)}
+.lantern.l{left:16px}.lantern.r{right:16px;animation-delay:-1.7s}
+@keyframes sway{50%{transform:rotate(8deg)}}
+.altar{position:relative;padding:34px 0 0}
+.altar::before{content:"";position:absolute;left:50%;top:70px;width:300px;height:300px;transform:translateX(-50%);background:radial-gradient(circle,rgba(230,199,126,.3),transparent 62%);animation:glow 3s infinite ease-in-out;pointer-events:none}
+@keyframes glow{50%{opacity:.45;transform:translateX(-50%) scale(1.1)}}
+.bucket{position:relative;width:220px;height:306px;margin:0 auto;cursor:pointer;user-select:none;transform-origin:50% 95%;animation:idle 4s ease-in-out infinite}
+@keyframes idle{50%{transform:translateY(-5px)}}
+.bucket svg{overflow:visible;display:block;filter:drop-shadow(0 16px 18px rgba(0,0,0,.5))}
+.bucket.shaking{animation:shake .42s infinite ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) translateY(-6px)}40%{transform:rotate(8deg) translateY(3px)}60%{transform:rotate(-7deg) translateY(-4px)}80%{transform:rotate(6deg) translateY(2px)}}
+.stk{transform-box:fill-box;transform-origin:50% 100%}
+.shaking .stk{animation:jig .16s infinite alternate}
+@keyframes jig{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-10px) rotate(2.5deg)}}
+#main-stick{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(2deg)}
+.shaking #main-stick:not(.out){animation:jig .16s infinite alternate-reverse}
+#main-stick.out{animation:pop 1.1s cubic-bezier(.3,.7,.2,1) forwards;filter:drop-shadow(0 0 9px rgba(230,199,126,.95))}
+@keyframes pop{0%{transform:translate(0,0) rotate(2deg)}45%{transform:translate(0,-60px) rotate(2deg)}100%{transform:translate(54px,-54px) rotate(26deg)}}
+@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-70deg) translateY(-10px);transform-origin:top}to{opacity:1;transform:none;transform-origin:top}}
+.sp{position:absolute;left:50%;top:70px;width:6px;height:6px;border-radius:50%;background:#E6C77E;box-shadow:0 0 8px #E6C77E;opacity:0;animation:spark .95s ease-out forwards;pointer-events:none}
+@keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+.f-status{font-size:14px;font-weight:700;color:#E6C77E;min-height:24px;margin:6px 0 14px;letter-spacing:.5px}
+.gold-btn{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#E6C77E,#C5A059 55%,#9C7A36);color:#2A1B17;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;letter-spacing:.5px;box-shadow:0 6px 16px rgba(197,160,89,.3);transition:transform .15s,opacity .2s}
+.gold-btn:hover:not(:disabled){transform:translateY(-1px)}
+.gold-btn:disabled{opacity:.55;cursor:default}
+.jiao-row{display:flex;justify-content:center;gap:18px;margin:16px 0 4px}
+.jiao{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#8a2a22,#5a1612);color:#E6C77E;border:2px solid #C5A059;box-shadow:0 6px 12px rgba(0,0,0,.4)}
+.jiao.tossing{animation:toss .95s ease-in-out}
+.jiao+.jiao.tossing{animation-delay:.08s}
+@keyframes toss{0%{transform:translateY(0) rotateY(0)}40%{transform:translateY(-36px) rotateY(540deg)}100%{transform:translateY(0) rotateY(1080deg)}}
+.slip{position:relative;margin-top:16px;padding:22px 18px 18px;border-radius:14px;color:#382520;background:linear-gradient(180deg,#FFFDF8,#F6EBD0);box-shadow:inset 0 0 0 4px #F6EBD0,inset 0 0 0 5px #C5A059,0 14px 30px rgba(0,0,0,.45);animation:unfold .7s cubic-bezier(.16,1,.3,1);transition:opacity .4s}
+.slip.dim{opacity:.6}
+.slip-no{font-family:var(--font-en);font-size:11px;letter-spacing:3px;color:#9C7A36;font-weight:700}
+.luck{display:inline-block;margin:8px 0 4px;background:#382520;color:#E6C77E;font-size:13px;font-weight:700;padding:4px 14px;border-radius:20px;letter-spacing:1px}
+.luck.top{box-shadow:0 0 16px rgba(230,199,126,.9)}
+.slip-title{font-family:'Noto Sans TC',sans-serif;font-size:20px;font-weight:700;letter-spacing:3px;color:#382520}
+.poem{font-family:'Noto Sans TC',sans-serif;font-size:15.5px;line-height:2;letter-spacing:3px;font-weight:600;margin:10px 0 8px;padding:8px 0;border-top:1px solid #E8D9B9;border-bottom:1px solid #E8D9B9}
+.slip-desc{font-size:13px;line-height:1.7;color:#4a3a34;margin-bottom:10px}
+.sc-row{display:flex;align-items:center;justify-content:space-between;padding:5px 4px;font-size:13px}
+.sc-row .l{display:flex;align-items:center;gap:6px;color:#6b5048;font-weight:600}
+.sc-row .l .lc{color:#C5A059}
+.dots{display:inline-flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:#E6DCC4}.dots i.on{background:#C5A059;box-shadow:0 0 6px rgba(197,160,89,.6)}
+.lucky{margin-top:8px;padding-top:8px;border-top:1px dashed #E0CFA6;font-size:12.5px;color:#6b5048;display:flex;align-items:center;justify-content:center;gap:6px}
+.lucky .lc{color:#C5A059}
+.seal{position:absolute;top:12px;right:12px;width:38px;height:38px;border:2px solid #B3261E;color:#B3261E;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;transform:rotate(8deg);font-family:'Noto Sans TC',sans-serif;opacity:.85}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;animation:slideUp .35s}
+.verdict.ok{background:#EAF3E6;color:#2E6B2E;border:1px solid #BCD9B5}
+.verdict.no{background:#F8E7E4;color:#9A2B22;border:1px solid #E5BFBA}
+/* 每日挑戰 */
+.feature.ch{background:linear-gradient(120deg,#4a3410 0%,#2a1d0c 60%,#1d120e)}
+.reward-tag{z-index:1;background:linear-gradient(135deg,#F0D690,#C5A059);color:#2A1B17;font-weight:700;font-size:11px;padding:4px 9px;border-radius:8px;font-family:var(--font-en);white-space:nowrap}
+.modal-body.chb{max-height:68vh;max-height:68dvh}
+.ch-note{display:flex;gap:8px;align-items:flex-start;padding:12px 14px;margin-bottom:14px;border-radius:14px;border:1px dashed rgba(230,199,126,.35);background:rgba(230,199,126,.05);font-size:12.5px;line-height:1.7;color:#d9ccba}
+.ch-note .lc{color:var(--gold);margin-top:3px}.ch-note b{color:var(--gold)}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;padding:14px;margin-bottom:12px;border-radius:16px;border:1px solid var(--line);background:var(--glass);cursor:pointer;color:inherit;font-family:inherit;text-align:left;transition:all .2s}
+.gcard:hover{transform:translateY(-2px);border-color:rgba(230,199,126,.5)}
+.gcard .gi{width:46px;height:46px;border-radius:14px;background:rgba(230,199,126,.1);border:1px solid rgba(230,199,126,.3);color:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.gcard .gt{flex:1;min-width:0}.gcard .gt b{display:block;font-size:15px;color:var(--ink)}.gcard .gt span{font-size:11.5px;color:var(--muted)}
+.gcard .gr{text-align:right}.gcard .gr em{font-style:normal;display:block;font-family:var(--font-en);font-weight:700;font-size:13px;color:var(--gold)}
+.gcard .gr small{display:inline-block;margin-top:4px;font-size:10.5px;color:#2A1B17;background:var(--gold);padding:1px 8px;border-radius:6px;font-weight:700}
+.ch-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;font-size:13px}
+.ch-back{display:flex;align-items:center;gap:4px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 10px;cursor:pointer;font-family:inherit;font-size:12px}
+.ch-back:hover{color:var(--gold);border-color:var(--gold2)}
+.ch-info{flex:1;text-align:center;color:#d9ccba;font-size:12.5px}.ch-info b{color:var(--gold);font-family:var(--font-en)}
+.ch-timer{font-family:var(--font-en);font-weight:700;color:var(--gold);min-width:42px;text-align:right;font-size:16px}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mf{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:linear-gradient(145deg,#3a2820,#1c110d);display:flex;align-items:center;justify-content:center;color:var(--gold);cursor:pointer;transition:transform .15s}
+.mf:hover{transform:scale(1.04)}
+.mf .fr{display:none}.mf.up .bk,.mf.ok .bk{display:none}.mf.up .fr,.mf.ok .fr{display:flex}
+.mf.up{background:#F6EBD0;color:#382520}.mf.ok{background:rgba(230,199,126,.18);border-color:var(--gold);opacity:.7}
+.holes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.hole{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle at 50% 65%,#0b0605,#2a1b17);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.hole .pn{display:flex;transform:translateY(130%);transition:transform .12s}.hole.up .pn{transform:none}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.num{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-family:var(--font-en);font-size:22px;font-weight:700;cursor:pointer}
+.num:hover{border-color:var(--gold2)}.num.done{background:rgba(230,199,126,.2);color:var(--gold);opacity:.45}
+.num.bad{animation:bad .3s}@keyframes bad{25%{transform:translateX(-5px);border-color:#ff8b7c}75%{transform:translateX(5px);border-color:#ff8b7c}}
+.ch-result{text-align:center;padding:6px 0}.ch-result .ok-ico{color:var(--gold)}.ch-result .bad-ico{color:var(--err)}
+.ch-result h3{font-size:20px;color:#F6E3AE;margin:8px 0 2px}.ch-result .sub{color:var(--muted);font-size:13px}
+.code{font-family:var(--font-en);font-size:28px;font-weight:700;letter-spacing:4px;margin:16px 0 12px;padding:16px 8px;border-radius:16px;border:1px dashed rgba(230,199,126,.6);background:rgba(230,199,126,.06);background-clip:padding-box;color:var(--gold);user-select:all}
+.reward-line{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#d9ccba;margin-bottom:16px}.reward-line .lc{color:var(--gold)}.reward-line b{color:var(--gold)}
+.ch-link{display:block;margin:12px auto 0;background:none;border:none;color:var(--muted);font-family:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.ch-result .tiny{font-size:11px;color:#8d776a;margin-top:12px}
+.verify{margin-top:14px;text-align:left}.verify label{margin-bottom:6px}
+.verify .field input{text-transform:uppercase;letter-spacing:2px;font-family:var(--font-en)}
+.verify-res{margin-top:10px;font-size:13px;line-height:1.6;display:flex;gap:8px;align-items:flex-start}
+.verify-res.ok{color:#9fd8a0}.verify-res.no{color:var(--err)}
+a.gold-btn{text-decoration:none}
+.ch-shot{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px 14px;margin:0 0 14px;border-radius:14px;border:1px solid rgba(255,139,124,.5);background:rgba(255,139,124,.08);font-size:12.5px;line-height:1.7;color:#ffd3cc}
+.ch-shot .lc{color:var(--err);margin-top:3px}.ch-shot b{color:#fff}
+.ch-who{font-size:12px;color:var(--muted);margin-top:-4px}
+@media(max-width:520px){body{padding:20px 14px 32px}.modal-overlay{align-items:flex-end;padding:0}.modal-card{max-width:none;border-radius:24px 24px 0 0}.modal-body{max-height:60vh;max-height:60dvh}.modal-body.fb{max-height:72vh;max-height:72dvh}.member-name{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- 花生標誌 + Lucide 圖示庫（內嵌，不需外部載入） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="peanut" viewBox="0 0 28 42" fill="none" stroke="#C5A059" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 3.5C8.8 3.5 5 7.5 5 12.5C5 16.2 6.8 19 9.5 20.8C6.8 22.5 5 25.5 5 29.5C5 34.8 8.8 38.5 14 38.5C19.2 38.5 23 34.8 23 29.5C23 25.5 21.2 22.5 18.5 20.8C21.2 19 23 16.2 23 12.5C23 7.5 19.2 3.5 14 3.5Z" stroke-width="3"/>
+<path d="M10.5 10C11.5 8.8 13 8 15 8" stroke-width="2.5"/><path d="M10.5 27C11.5 25.8 13 25 15 25" stroke-width="2.5"/>
+</symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+<symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></symbol>
+<symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+</svg>
+
+<div class="container">
+
+<!-- 登入 -->
+<div id="login-view">
+<div class="hero">
+<div class="logo-ring"><svg width="36" height="54" aria-hidden="true"><use href="#peanut"/></svg></div>
+<div class="brand-en">INTERNATIONAL PEANUT ORGANIZATION</div>
+<div class="brand-zh">花生教會員系統</div>
+<div class="brand-sub">請輸入學號數字與密碼登入</div>
+</div>
+<div class="panel">
+<div class="form-group">
+<label for="account-input">帳號</label>
+<div class="field">
+<svg class="lc" width="18" height="18"><use href="#i-user"/></svg>
+<input type="text" id="account-input" placeholder="請輸入學號數字" autocomplete="off" onkeydown="if(event.key==='Enter')executeLogin()">
+<span class="suffix">@pnts</span>
+</div>
+</div>
+<div class="form-group">
+<label for="password-input">密碼</label>
+<div class="field">
+<svg class="lc" width="18" height="18"><use href="#i-lock"/></svg>
+<input type="password" id="password-input" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter')executeLogin()">
+<button type="button" class="pwd-toggle" aria-label="顯示或隱藏密碼" onclick="togglePwd()"><svg class="lc" id="pwd-eye" width="18" height="18"><use href="#i-eye"/></svg></button>
+</div>
+</div>
+<button type="button" class="gold-btn" onclick="executeLogin()">登入</button>
+<div id="login-msg" class="msg-box" role="alert"></div>
+</div>
+<div class="foot">© INTERNATIONAL PEANUT ORGANIZATION</div>
+</div>
+
+<!-- 載入 -->
+<div id="loading-view" class="loading-view hidden">
+<div class="loading-logo"><svg width="40" height="60" aria-hidden="true"><use href="#peanut"/></svg></div>
+<div class="loading-title">歡迎來到花生教</div>
+<div class="loading-text">載入中......</div>
+<div class="loading-progress-bar"><div id="loading-progress-fill" class="loading-progress-fill"></div></div>
+</div>
+
+<!-- 首頁 -->
+<div id="home-view" class="hidden">
+<div class="topbar">
+<span class="user-badge" id="user-role-badge">信徒</span>
+<button class="icon-btn" onclick="handleLogout()" aria-label="登出" title="登出"><svg class="lc" width="18" height="18"><use href="#i-log-out"/></svg></button>
+</div>
+<div class="greet">
+<div class="greeting-time" id="greeting-text">早安</div>
+<div class="member-name" id="display-user-name">--</div>
+</div>
+
+<div class="mcard">
+<div class="mc-top"><svg width="22" height="33" aria-hidden="true"><use href="#peanut"/></svg><div class="mc-org">INTERNATIONAL<br>PEANUT ORGANIZATION</div></div>
+<div><div class="mc-label">PEANUT POINTS</div><div class="point-value" id="display-user-points">0 P</div></div>
+<div class="mc-bottom">
+<div><div class="mc-k">MEMBER NO.</div><div class="mc-v" id="display-user-id">--</div></div>
+<a href="https://sites.google.com/kcis.com.tw/ipo-login/points-login" target="_blank" rel="noopener" class="point-search-btn" title="查看點數詳情" aria-label="查看點數詳情"><svg class="lc" width="18" height="18"><use href="#i-search"/></svg></a>
+</div>
+</div>
+
+<button type="button" class="feature ch" onclick="openChallenge()">
+<div class="ico"><svg class="lc" width="22" height="22"><use href="#i-trophy"/></svg></div>
+<div class="tx"><b>每日挑戰</b><small id="ch-home-sub">完成小遊戲，領亂碼加分</small></div>
+<span class="reward-tag">+200 P</span>
+</button>
+
+<button type="button" class="feature" onclick="openModal('fortune-modal')">
+<div class="ico"><svg class="lc" width="22" height="22"><use href="#i-sparkles"/></svg></div>
+<div class="tx"><b>花生靈籤</b><small>搖籤筒、讀籤詩、擲筊請示神明</small></div>
+<span class="beta-badge">Beta</span>
+</button>
+
+<div class="tiles">
+<button type="button" class="tile" onclick="openModal('points-modal')"><div class="ti"><svg class="lc" width="20" height="20"><use href="#i-coins"/></svg></div><div><b>點數辦法</b><span>如何得分</span></div></button>
+<a href="https://shei-fengniao.my.canva.site/kc704-peanuts-org/page-3" target="_blank" rel="noopener" class="tile"><div class="ti"><svg class="lc" width="20" height="20"><use href="#i-users"/></svg></div><div><b>成員名冊</b><span>查看官網</span></div></a>
+<button type="button" class="tile" onclick="openModal('calendar-modal')"><div class="ti"><svg class="lc" width="20" height="20"><use href="#i-calendar"/></svg></div><div><b>行事曆</b><span>近期活動</span></div></button>
+</div>
+
+<div id="next-event" class="next hidden">
+<div class="ti"><svg class="lc" width="20" height="20"><use href="#i-flag"/></svg></div>
+<div class="nx"><small>NEXT EVENT</small><b id="next-title">--</b><span id="next-date">--</span></div>
+<div class="cnt" id="next-count"></div>
+</div>
+
+<div class="announcement-box">
+<div class="announcement-header"><svg class="lc" width="16" height="16"><use href="#i-megaphone"/></svg><span>最新公告</span></div>
+<div class="announcement-title" id="anno-title">--</div>
+<div class="announcement-content" id="anno-content">--</div>
+<img id="anno-image" class="announcement-img hidden" src="" alt="公告圖片">
+</div>
+
+<div id="admin-controls" class="admin-section hidden">
+<div class="admin-title">ADMIN CONTROL CENTER</div>
+<p style="font-size:12px;color:var(--muted);text-align:center;line-height:1.6">管理員提示：如需更換公告，請編輯程式碼中的 <b>CURRENT_ANNOUNCEMENT</b>。<br>如需新增行事曆活動，請編輯 <b>CALENDAR_EVENTS</b> 陣列。</p>
+<div class="verify">
+<label for="verify-input">驗證每日挑戰亂碼（加 200 P 前先確認）</label>
+<div class="field"><svg class="lc" width="18" height="18"><use href="#i-search"/></svg><input type="text" id="verify-input" placeholder="PNT-XXXXXX" autocomplete="off" onkeydown="if(event.key==='Enter')verifyCode()"></div>
+<button type="button" class="gold-btn" style="margin-top:10px" onclick="verifyCode()">驗證</button>
+<div id="verify-res" class="verify-res" aria-live="polite"></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 點數辦法 -->
+<div id="points-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="花生點數辦法">
+<div class="modal-card">
+<div class="modal-header">
+<div class="modal-title"><svg class="lc" width="18" height="18"><use href="#i-info"/></svg><span>花生點數辦法</span></div>
+<button class="modal-close" aria-label="關閉" onclick="closeModal('points-modal')"><svg class="lc" width="20" height="20"><use href="#i-x"/></svg></button>
+</div>
+<div class="modal-body" id="points-modal-text"></div>
+<div class="modal-footer"><button type="button" class="btn-primary" onclick="closeModal('points-modal')">了解</button></div>
+</div>
+</div>
+
+<!-- 行事曆 -->
+<div id="calendar-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="花生教活動行事曆">
+<div class="modal-card">
+<div class="modal-header">
+<div class="modal-title"><svg class="lc" width="18" height="18"><use href="#i-calendar"/></svg><span>花生教活動行事曆</span></div>
+<button class="modal-close" aria-label="關閉" onclick="closeModal('calendar-modal')"><svg class="lc" width="20" height="20"><use href="#i-x"/></svg></button>
+</div>
+<div class="modal-body"><div class="calendar-list" id="calendar-body-content"></div></div>
+<div class="modal-footer"><button type="button" class="btn-primary" onclick="closeModal('calendar-modal')">關閉</button></div>
+</div>
+</div>
+
+<!-- 求籤 -->
+<div id="fortune-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="花生靈籤">
+<div class="modal-card dark">
+<div class="modal-header">
+<div class="modal-title"><svg class="lc" width="18" height="18"><use href="#i-sparkles"/></svg><span>花生聖光問卜與求籤</span></div>
+<button class="modal-close" aria-label="關閉" onclick="closeModal('fortune-modal')"><svg class="lc" width="20" height="20"><use href="#i-x"/></svg></button>
+</div>
+<div class="modal-body fb">
+<div class="fortune-wrap">
+<span class="lantern l"></span><span class="lantern r"></span>
+<div class="f-title">花生靈籤</div>
+<div class="f-sub">PEANUT ORACLE</div>
+<div class="altar" id="altar">
+<div id="bucket-box" class="bucket" role="button" tabindex="0" aria-label="搖動籤筒" onclick="bucketClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bucketClick()}">
+<svg id="bucket-svg" width="220" height="306" viewBox="0 0 220 306" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="wood" x1="50" x2="170" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1c110d"/><stop offset=".22" stop-color="#5e4032"/><stop offset=".45" stop-color="#7a5444"/><stop offset=".7" stop-color="#4a3027"/><stop offset="1" stop-color="#170d0a"/></linearGradient>
+<linearGradient id="goldH" x1="50" x2="170" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8C6B2E"/><stop offset=".3" stop-color="#F3DB9B"/><stop offset=".55" stop-color="#C5A059"/><stop offset="1" stop-color="#7a5a22"/></linearGradient>
+<linearGradient id="bam" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#B8975A"/><stop offset=".45" stop-color="#F0DFAE"/><stop offset="1" stop-color="#A88547"/></linearGradient>
+<linearGradient id="bam3" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#A5834B"/><stop offset=".5" stop-color="#DCC48C"/><stop offset="1" stop-color="#8f6f3a"/></linearGradient>
+<linearGradient id="bam2" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7d6232"/><stop offset=".5" stop-color="#a98c55"/><stop offset="1" stop-color="#6a5128"/></linearGradient>
+<radialGradient id="inner" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#2a1a14"/><stop offset="1" stop-color="#0b0605"/></radialGradient>
+<filter id="blur" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse cx="110" cy="298" rx="80" ry="9" fill="#000" opacity=".5" filter="url(#blur)"/>
+<ellipse cx="110" cy="150" rx="60" ry="14" fill="url(#inner)"/>
+<path d="M50 150 A60 14 0 0 1 170 150" stroke="url(#goldH)" stroke-width="5"/>
+<g id="sticks-back"></g>
+<g id="sticks-front"></g>
+<g id="main-stick">
+<rect x="103" y="10" width="14" height="155" rx="7" fill="url(#bam)" stroke="#6e5226" stroke-width=".8"/>
+<rect x="103" y="10" width="14" height="19" rx="7" fill="#B3261E" stroke="#6e1410" stroke-width=".8"/>
+<rect x="105" y="32" width="10" height="46" rx="2" fill="#FFF8E6" stroke="#C5A059" stroke-width=".8"/>
+<text id="stick-no" x="110" y="0" text-anchor="middle" font-size="9" font-weight="700" fill="#8e1a14" font-family="Montserrat,'Noto Sans TC',sans-serif"></text>
+<rect x="103" y="84" width="14" height="2" fill="#C5A059"/>
+</g>
+<g id="bucket-front">
+<path d="M50 150 L58 288 C58 298 162 298 162 288 L170 150 A60 14 0 0 1 50 150 Z" fill="url(#wood)" stroke="#120a07" stroke-width="2" stroke-linejoin="round"/>
+<g stroke-width="1"><path d="M70 164 L75.3 292" stroke="#000" opacity=".3"/><path d="M90 168 L92.7 294" stroke="#fff" opacity=".07"/><path d="M110 170 L110 295" stroke="#000" opacity=".28"/><path d="M130 168 L127.3 294" stroke="#fff" opacity=".07"/><path d="M150 164 L144.7 292" stroke="#000" opacity=".3"/></g>
+<path d="M62 160 L69 164 L72 288 L65 286 Z" fill="#fff" opacity=".08"/>
+<path d="M51.6 178 A58.4 13 0 0 0 168.4 178" stroke="#120a07" stroke-width="11"/><path d="M51.6 178 A58.4 13 0 0 0 168.4 178" stroke="url(#goldH)" stroke-width="8"/>
+<path d="M56.8 268 A53.2 12 0 0 0 163.2 268" stroke="#120a07" stroke-width="11"/><path d="M56.8 268 A53.2 12 0 0 0 163.2 268" stroke="url(#goldH)" stroke-width="8"/>
+<circle cx="110" cy="226" r="26" fill="#231510" stroke="url(#goldH)" stroke-width="3"/>
+<circle cx="110" cy="226" r="21" stroke="#C5A059" stroke-width=".8" stroke-dasharray="2 3"/>
+<use href="#peanut" x="97" y="206.5" width="26" height="39"/>
+<path d="M50 150 A60 14 0 0 0 170 150" stroke="url(#goldH)" stroke-width="6"/>
+<path d="M56 150.5 A54 11 0 0 0 164 150.5" stroke="#fff" stroke-width="1" opacity=".35"/>
+</g>
+</svg>
+</div>
+</div>
+<div id="divination-status" class="f-status" aria-live="polite">點擊籤筒，開啟今日運勢</div>
+<button type="button" id="fortune-action" class="gold-btn" onclick="fortuneAction()"></button>
+<div id="jiao-row" class="jiao-row hidden"><div class="jiao" id="jiao-a"></div><div class="jiao" id="jiao-b"></div></div>
+<div id="fortune-slip" class="hidden"></div>
+<p class="fortune-note">本籤詩僅供娛樂與參考，請勿過度迷信</p>
+</div>
+</div>
+<div class="modal-footer"><button type="button" class="btn-primary" onclick="closeModal('fortune-modal')">關閉</button></div>
+</div>
+</div>
+
+<!-- 每日挑戰 -->
+<div id="challenge-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="每日挑戰">
+<div class="modal-card">
+<div class="modal-header">
+<div class="modal-title"><svg class="lc" width="18" height="18"><use href="#i-trophy"/></svg><span>每日挑戰</span></div>
+<button class="modal-close" aria-label="關閉" onclick="closeModal('challenge-modal');chStop()"><svg class="lc" width="20" height="20"><use href="#i-x"/></svg></button>
+</div>
+<div class="modal-body chb" id="ch-body"></div>
+<div class="modal-footer"><button type="button" class="btn-primary" onclick="closeModal('challenge-modal');chStop()">關閉</button></div>
+</div>
+</div>
+
+<script>
+// Lucide 圖示輔助函式：ic('名稱', 尺寸)
+const ic = (n, s = 18) => `<svg class="lc" width="${s}" height="${s}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const $ = id => document.getElementById(id);
+
+// 📢 最新公告
+const CURRENT_ANNOUNCEMENT = {
+  title: "花生點正式上路啟用！",
+  content: `花生點數是花生教專屬的獎勵制度，凡是對花生教有所貢獻、參與活動或完成指定任務，都有機會獲得點數。每日下午 6:30 更新當日分數，月底將由最高分者獲得零食獎勵，鼓勵大家一起支持花生教、累積榮耀！`,
+  image: ""
+};
+
+// 📅 行事曆（日期請保持 YYYY.MM.DD；icon 填 Lucide 圖示名稱：flag / gift / mountain / calendar / users / sparkles ...）
+const CALENDAR_EVENTS = [
+  { date: "2026.10.21（三）", title: "花生教大繞境", icon: "flag" },
+  { date: "2026.10.30（五）", title: "花生教萬聖節交換禮物活動日", icon: "gift" },
+  { date: "2026.11.01（日）", title: "合歡山出發", icon: "mountain" }
+];
+
+function renderNext() {
+  const el = $('next-event'); if (!el) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const up = CALENDAR_EVENTS.map(e => { const [y, m, d] = e.date.match(/\d+/g).map(Number); return { e, t: new Date(y, m - 1, d) }; })
+    .filter(o => o.t >= today).sort((a, b) => a.t - b.t)[0];
+  if (!up) { el.classList.add('hidden'); return; }
+  const days = Math.round((up.t - today) / 864e5);
+  el.classList.remove('hidden');
+  $('next-title').innerText = up.e.title;
+  $('next-date').innerText = up.e.date;
+  $('next-count').innerHTML = days === 0 ? '就是今天' : `<b>${days}</b>天後`;
+}
+function initCalendar() {
+  renderNext();
+  const box = $('calendar-body-content');
+  box.innerHTML = "";
+  if (!CALENDAR_EVENTS.length) {
+    box.innerHTML = "<p style='text-align:center;color:var(--text-muted);padding:20px'>目前尚無活動行程。</p>";
+    return;
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  CALENDAR_EVENTS.forEach(ev => {
+    const [y, m, d] = ev.date.match(/\d+/g).map(Number);
+    const t = new Date(y, m - 1, d);
+    const item = document.createElement('div');
+    item.className = 'calendar-card-item' + (t < today ? ' past' : '') + (t.getTime() === today.getTime() ? ' today' : '');
+    item.innerHTML = `<div class="calendar-icon-box">${ic(ev.icon || 'calendar', 22)}</div><div class="calendar-info"><div class="calendar-date-badge">${ev.date}</div><div class="calendar-title-text">${ev.title}</div></div>`;
+    box.appendChild(item);
+  });
+}
+initCalendar();
+
+function togglePwd() {
+  const i = $('password-input'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  $('pwd-eye').innerHTML = `<use href="#i-${show ? 'eye-off' : 'eye'}"/>`;
+}
+
+// 彈窗
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); });
+
+// 💡 點數辦法
+$('points-modal-text').innerText = `花生點數辦法
+
+一、概要
+・花生點數用於鼓勵對花生教具有貢獻者
+・月底會頒發零食給予最高的得分者
+・花生點數於每日晚間 6:30 更新當日分數
+・除違反重大花生規範，不予扣分
+
+二、得分方式
+【平日行為】
+・對花生教具有貢獻者 (如捐贈零食等)
+・老師於上課時間提及花生教，一次 200 點
+
+【活動】
+・參與遊行者，每人 200 點
+・參與活動者，每人 100 點
+・抽獎活動可在抽花生點`;
+
+// 🔮 求籤：籤詩資料（s = 學業、人緣、財運、行動，1~5 顆）
+const FORTUNES = [
+  { n: 1,  g: "上上籤", top: 1, t: "花生降霖", p: ["殼開仁潤滿庭香", "祥雲繞頂福綿長", "所求所願皆如意", "今朝處處是春光"], d: "教祖與神明眷顧，今天做什麼事都像剝開花生殼般順暢，放心去嘗試吧。", s: [5, 5, 5, 5], k: "焦糖花生" },
+  { n: 68, g: "上吉",   top: 1, t: "金仁獻瑞", p: ["金仁獻瑞入門庭", "福運隨身步步迎", "貴人相助逢佳節", "笑語盈盈事事成"], d: "貴人運旺，主動開口請教或求助，會得到超乎預期的回應。", s: [4, 5, 4, 5], k: "蜜汁花生" },
+  { n: 7,  g: "大吉",   t: "香氣四溢", p: ["炒得金黃香滿天", "良朋共聚笑開顏", "莫愁前路無知己", "分享之中福自添"], d: "今天適合與朋友相聚，把好東西拿出來分享，福氣會加倍回到你身上。", s: [4, 5, 3, 4], k: "鹽酥花生" },
+  { n: 18, g: "大吉",   t: "雙仁合心", p: ["一殼雙仁本同心", "攜手同行勝萬金", "遇事不妨問知音", "靜聽良言勝獨吟"], d: "與人合作事半功倍，遇到難題不要獨自硬撐，找夥伴討論會有轉機。", s: [4, 5, 3, 4], k: "雙仁花生糖" },
+  { n: 23, g: "中吉",   t: "堅實如殼", p: ["外殼雖粗內自圓", "蟄藏光彩待時鮮", "莫因一時風雨起", "春來自有發芽天"], d: "外表平凡，內在卻正在累積力量。堅持你的決定，終將開花結果。", s: [4, 3, 3, 4], k: "原味烤花生" },
+  { n: 29, g: "中吉",   t: "穩步前行", p: ["一步一腳印分明", "不疾不徐路自平", "今日耕耘今日穫", "明朝回首謝初衷"], d: "按部就班最適合今天，把手邊的事一件件做好，進度會比想像中順利。", s: [5, 3, 3, 3], k: "花生酥" },
+  { n: 36, g: "中吉",   t: "暖陽破雲", p: ["雲開見日暖心房", "舊事煩憂盡可藏", "且把笑容留給己", "清風明月伴身旁"], d: "心情有望變好，放下糾結的小事，今天適合對自己好一點。", s: [3, 4, 3, 4], k: "花生牛軋糖" },
+  { n: 42, g: "小吉",   t: "花生萌芽", p: ["土中悄悄孕新芽", "雖小終能綻作花", "不必急求一夕盛", "平安便是好年華"], d: "順其自然即可，不用急著看見成果，隨身帶顆花生零食能帶來好運。", s: [3, 3, 3, 3], k: "花生米" },
+  { n: 55, g: "小吉",   t: "靜待花開", p: ["淺水微波不起瀾", "心安處處是桃源", "少言多聽留餘地", "好事臨門不待宣"], d: "少說多聽，保持平常心，好消息會在你不經意時悄悄到來。", s: [3, 4, 2, 3], k: "花生粉湯圓" },
+  { n: 12, g: "末吉",   t: "小試牛刀", p: ["才剛起步莫輕言", "細節之中藏機緣", "檢查再三無遺漏", "前方雲散見晴天"], d: "起步階段多留意細節，認真檢查一遍，就能避開小失誤。", s: [3, 2, 3, 3], k: "花生豆花" }
+];
+const CATS = [["book-open", "學業"], ["heart", "人緣"], ["coins", "財運"], ["zap", "行動"]];
+
+let fState = 'idle', cur = null, lastIdx = -1, built = false;
+const NS = 'http://www.w3.org/2000/svg';
+function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+// 竹籤束：兩層（後排較暗、前排較亮），從筒口向外扇形展開
+function buildSticks() {
+  if (built) return; built = true;
+  const J = [.3, -.6, .9, -.2, .5, -.8, .1, .7, -.4, .6, -.9, .2, -.1, .8, -.5, .4, -.7, 0, .55, -.35, .25, -.65, .85, -.15];
+  const make = (layer, n, spread, base, hBase, hGain, fills, off, red) => {
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1)) * 2 - 1, j = J[(i + off) % J.length];
+      const ang = t * spread + j * 3, x = 110 + t * base + j * 2, h = hBase + (1 - Math.abs(t)) * hGain + j * 8, top = 165 - h;
+      const g = mk('g', { class: 'stk', style: `animation-delay:${((i * 37) % 11) * .015}s` }, layer);
+      const r = mk('g', { transform: `rotate(${ang.toFixed(1)} ${x.toFixed(1)} 165)` }, g);
+      mk('rect', { x: x - 5, y: top, width: 10, height: h, rx: 5, fill: fills[i % fills.length], stroke: '#6e5226', 'stroke-width': .8 }, r);
+      const dip = red && i % 3 === 1;
+      if (dip) mk('rect', { x: x - 5, y: top, width: 10, height: 15, rx: 5, fill: '#B3261E', stroke: '#6e1410', 'stroke-width': .8 }, r);
+      mk('rect', { x: x - 5, y: top + (dip ? 18 : 12), width: 10, height: 2, fill: '#C5A059', opacity: .9 }, r);
+    }
+  };
+  make($('sticks-back'), 11, 13, 30, 112, 22, ['url(#bam2)'], 5, false);
+  make($('sticks-front'), 13, 17, 38, 128, 26, ['url(#bam)', 'url(#bam3)'], 0, true);
+}
+
+function setStickNo(n) {
+  const t = $('stick-no');
+  if (n == null) { t.innerHTML = ''; return; }
+  const s = String(n).padStart(2, '0');
+  t.innerHTML = `<tspan x="110" y="47">${s[0]}</tspan><tspan x="110" y="59">${s[1]}</tspan><tspan x="110" y="71" font-size="7" fill="#9C7A36">籤</tspan>`;
+}
+
+function setAction(txt, icon, dis) { const b = $('fortune-action'); b.innerHTML = ic(icon, 18) + txt; b.disabled = !!dis; }
+
+function stickIn() { // 把抽出的籤放回籤筒（置於筒身後方）
+  const m = $('main-stick'); m.classList.remove('out');
+  $('bucket-svg').insertBefore(m, $('bucket-front'));
+}
+
+function resetFortune() {
+  buildSticks();
+  fState = 'idle'; cur = null;
+  $('bucket-box').classList.remove('shaking');
+  stickIn(); setStickNo(null);
+  $('fortune-slip').classList.add('hidden'); $('fortune-slip').innerHTML = "";
+  $('jiao-row').classList.add('hidden');
+  $('divination-status').innerText = "點擊籤筒，開啟今日運勢";
+  setAction("搖籤求問", "sparkles");
+}
+resetFortune();
+
+function bucketClick() { if (fState === 'idle' || fState === 'done') shake(); }
+function fortuneAction() { if (fState === 'idle' || fState === 'done') shake(); else if (fState === 'drawn') throwBlocks(); }
+
+function shake() {
+  fState = 'shaking';
+  $('fortune-slip').classList.add('hidden'); $('jiao-row').classList.add('hidden');
+  stickIn(); setStickNo(null);
+  $('bucket-box').classList.add('shaking');
+  $('divination-status').innerText = "誠心祈求，搖動籤筒中...";
+  setAction("搖動中", "sparkles", true);
+  setTimeout(drawStick, 2000);
+}
+
+function burst() {
+  const altar = $('altar');
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span'); s.className = 'sp';
+    const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 60;
+    s.style.setProperty('--dx', Math.cos(a) * r + 'px');
+    s.style.setProperty('--dy', Math.sin(a) * r - 20 + 'px');
+    altar.appendChild(s); setTimeout(() => s.remove(), 1000);
+  }
+}
+
+function drawStick() {
+  let idx; do { idx = Math.floor(Math.random() * FORTUNES.length); } while (idx === lastIdx && FORTUNES.length > 1);
+  lastIdx = idx; cur = FORTUNES[idx];
+  $('bucket-box').classList.remove('shaking');
+  setStickNo(cur.n);
+  const m = $('main-stick');
+  m.classList.add('out');
+  setTimeout(() => $('bucket-svg').appendChild(m), 380); // 籤升出筒口後移到最上層，不被筒身遮住
+  setTimeout(burst, 500);
+  const slip = $('fortune-slip');
+  slip.innerHTML = `<div class="slip" id="slip">
+    <div class="seal">花生</div>
+    <div class="slip-no">NO. ${String(cur.n).padStart(2, '0')}</div>
+    <div class="luck${cur.top ? ' top' : ''}">${cur.g}</div>
+    <div class="slip-title">${cur.t}</div>
+    <div class="poem">${cur.p.join('<br>')}</div>
+    <div class="slip-desc">${cur.d}</div>
+    ${CATS.map((c, i) => `<div class="sc-row"><span class="l">${ic(c[0], 15)}${c[1]}</span><span class="dots">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= cur.s[i] ? 'on' : ''}"></i>`).join('')}</span></div>`).join('')}
+    <div class="lucky">${ic('gift', 15)}今日幸運零食：${cur.k}</div>
+    <div id="verdict"></div></div>`;
+  fState = 'drawn';
+  $('divination-status').innerText = `第 ${String(cur.n).padStart(2, '0')} 籤現身，請展開籤詩`;
+  setAction("展開籤詩", "book-open", true);
+  setTimeout(() => {
+    slip.classList.remove('hidden');
+    $('divination-status').innerText = `第 ${String(cur.n).padStart(2, '0')} 籤，請擲筊請示神明`;
+    setAction("擲筊請示", "moon");
+    slip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 1200);
+}
+
+function throwBlocks() {
+  fState = 'throwing';
+  setAction("擲筊中", "moon", true);
+  $('divination-status').innerText = "誠心擲筊，請示花生神明...";
+  const row = $('jiao-row'), A = $('jiao-a'), B = $('jiao-b');
+  row.classList.remove('hidden');
+  [A, B].forEach(el => { el.classList.remove('tossing'); void el.offsetWidth; el.classList.add('tossing'); });
+  const face = (el, yang) => el.innerHTML = ic(yang ? 'sun' : 'moon', 22);
+  const flick = setInterval(() => { face(A, Math.random() < .5); face(B, Math.random() < .5); }, 110);
+  setTimeout(() => {
+    clearInterval(flick);
+    const HOLY_RATE = 0.75; // 聖筊機率（0~1），想調整改這裡
+    const ok = Math.random() < HOLY_RATE;
+    const a = Math.random() < .5, b = ok ? !a : a; // 聖筊＝一陰一陽；否則兩面相同（笑筊或陰筊）
+    face(A, a); face(B, b);
+    const name = ok ? "聖筊" : (a && b ? "笑筊" : "陰筊");
+    const msg = ok ? "神明允諾，此籤可信，請收下指引" : (a && b ? "神明笑而不答，請心誠再問一次" : "神明示意不可，請重新求籤");
+    $('verdict').innerHTML = `<div class="verdict ${ok ? 'ok' : 'no'}">${ic(ok ? 'circle-check' : 'circle-x', 18)}<span>${name}・${msg}</span></div>`;
+    $('slip').classList.toggle('dim', !ok);
+    $('divination-status').innerText = ok ? "聖筊！此籤神明認可" : `${name}，神明未允`;
+    setAction(ok ? "再求一籤" : "重新求籤", "rotate-ccw");
+    fState = 'done';
+  }, 1050);
+}
+
+// ===== 每日挑戰 =====
+const CH_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfF5LO07uWigh37muNhtSh4wFn5tnvkpalrQwYNDwJoqI7vJA/viewform?usp=publish-editor'; // 回報表單
+const CH_REWARD = 200;                 // 每組亂碼可加的點數
+const CH_SALT = 'PNT-peanut-2026';     // 亂碼加密鹽，想讓舊亂碼全部失效就改這串
+const CH_GAMES = [
+  { id: 'memory', name: '花生翻牌', desc: '45 秒內配對全部 6 組圖案', icon: 'sparkles' },
+  { id: 'whack',  name: '打花生',   desc: '20 秒內點中 12 顆花生',   icon: 'zap' },
+  { id: 'order',  name: '數字順序', desc: '15 秒內依序點完 1 到 12', icon: 'flag' }
+];
+let chTimer = null, chSpawn = null;
+
+function dayKey(off = 0) { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function chCode(account, day, gid) {
+  const str = `${account.toLowerCase()}|${day}|${gid}|${CH_SALT}`;
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let x = h1 >>> 0, y = h2 >>> 0, out = '';
+  for (let k = 0; k < 3; k++) { out += A[x % 31]; x = Math.floor(x / 31); }
+  for (let k = 0; k < 3; k++) { out += A[y % 31]; y = Math.floor(y / 31); }
+  return 'PNT-' + out;
+}
+const chKey = gid => `pnt_ch_${currentUser.account}_${dayKey()}_${gid}`;
+function chDone(gid) { try { return localStorage.getItem(chKey(gid)) === '1'; } catch (e) { return false; } }
+function chUpdateHome() {
+  if (!currentUser) return;
+  const n = CH_GAMES.filter(g => chDone(g.id)).length;
+  $('ch-home-sub').textContent = `今日 ${n}/${CH_GAMES.length} 已完成・回報亂碼加 ${CH_REWARD} P`;
+}
+function chStop() { clearInterval(chTimer); clearInterval(chSpawn); chTimer = chSpawn = null; }
+function openChallenge() { chList(); openModal('challenge-modal'); }
+
+function chList() {
+  chStop();
+  $('ch-body').innerHTML = `<div class="ch-note">${ic('coins', 16)}<div>完成挑戰會得到一組<b>亂碼</b>，回報給管理員確認後，即可獲得 <b>${CH_REWARD} P</b>。完成後記得<b>截圖</b>，並到回報表單提交。每款遊戲每天可領一次。</div></div>` +
+    CH_GAMES.map(g => `<button class="gcard" onclick="chStart('${g.id}')"><div class="gi">${ic(g.icon, 22)}</div><div class="gt"><b>${g.name}</b><span>${g.desc}</span></div><div class="gr"><em>+${CH_REWARD} P</em>${chDone(g.id) ? '<small>已完成</small>' : ''}</div></button>`).join('');
+}
+
+function chShell(info) {
+  $('ch-body').innerHTML = `<div class="ch-bar"><button class="ch-back" onclick="chList()">${ic('arrow-left', 14)}返回</button><div class="ch-info">${info}</div><div class="ch-timer" id="ch-timer">--</div></div><div id="ch-stage"></div>`;
+  return $('ch-stage');
+}
+function chCountdown(sec, onEnd) {
+  let left = sec; const el = $('ch-timer'); el.textContent = left + 's';
+  chTimer = setInterval(() => {
+    if ($('challenge-modal').classList.contains('hidden')) { chStop(); return; }
+    left--; el.textContent = left + 's';
+    if (left <= 0) { chStop(); onEnd(); }
+  }, 1000);
+}
+function chStart(id) {
+  const g = CH_GAMES.find(x => x.id === id);
+  if (chDone(id)) { chShowCode(g, true); return; }
+  chStop();
+  ({ memory: gMemory, whack: gWhack, order: gOrder })[id](g);
+}
+function chLose(g, msg) {
+  chStop();
+  $('ch-body').innerHTML = `<div class="ch-result"><div class="bad-ico">${ic('circle-x', 46)}</div><h3>挑戰失敗</h3><p class="sub">${msg}</p><button class="gold-btn" style="margin-top:18px" onclick="chStart('${g.id}')">${ic('rotate-ccw', 18)}再試一次</button><button class="ch-link" onclick="chList()">返回挑戰列表</button></div>`;
+}
+function chFinish(g) {
+  chStop();
+  try { localStorage.setItem(chKey(g.id), '1'); } catch (e) {}
+  chUpdateHome(); chShowCode(g, false);
+}
+function chShowCode(g, already) {
+  const code = chCode(currentUser.account, dayKey(), g.id);
+  $('ch-body').innerHTML = `<div class="ch-result"><div class="ok-ico">${ic('circle-check', 46)}</div><h3>${already ? '今天已經完成囉' : '挑戰成功！'}</h3><p class="sub">${g.name}</p><div class="code" id="ch-code">${code}</div><div class="ch-who">${currentUser.name}・${dayKey()}</div>
+  <div class="ch-shot" style="margin-top:14px">${ic('camera', 18)}<div><b>請先截圖保存這個畫面！</b><br>截圖要包含亂碼、姓名與日期，回報時需要上傳。</div></div>
+  <div class="reward-line">${ic('coins', 16)}<span>回報後可獲得 <b>${CH_REWARD} P</b></span></div>
+  <a class="gold-btn" href="${CH_FORM_URL}" target="_blank" rel="noopener">${ic('external-link', 18)}前往回報表單</a>
+  <button class="ch-link" id="ch-copy" onclick="chCopy()">複製亂碼</button><button class="ch-link" onclick="chList()">返回挑戰列表</button><p class="tiny">亂碼 3 天內有效，每個亂碼僅能加分一次。</p></div>`;
+}
+async function chCopy() {
+  const t = $('ch-code').textContent;
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('ch-code')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); try { document.execCommand('copy'); } catch (_) {} }
+  $('ch-copy').textContent = '已複製';
+}
+
+// 遊戲 1：翻牌配對
+function gMemory(g) {
+  const st = chShell('配對 6 組圖案');
+  const icons = ['heart', 'moon', 'sun', 'gift', 'flag', 'coins'];
+  const deck = [...icons, ...icons].sort(() => Math.random() - .5);
+  st.innerHTML = `<div class="mem">${deck.map((n, i) => `<button class="mf" data-i="${i}" aria-label="牌"><span class="bk"><svg width="18" height="27" aria-hidden="true"><use href="#peanut"/></svg></span><span class="fr">${ic(n, 26)}</span></button>`).join('')}</div>`;
+  let open = [], matched = 0, lock = false;
+  st.querySelectorAll('.mf').forEach(c => c.onclick = () => {
+    if (lock || c.classList.contains('up') || c.classList.contains('ok')) return;
+    c.classList.add('up'); open.push(c);
+    if (open.length < 2) return;
+    const [a, b] = open; open = [];
+    if (deck[a.dataset.i] === deck[b.dataset.i]) {
+      a.classList.replace('up', 'ok'); b.classList.replace('up', 'ok');
+      if (++matched === 6) { chStop(); setTimeout(() => chFinish(g), 500); }
+    } else { lock = true; setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); lock = false; }, 700); }
+  });
+  chCountdown(45, () => chLose(g, `時間到，只配對了 ${matched} 組`));
+}
+
+// 遊戲 2：打花生
+function gWhack(g) {
+  const st = chShell('點中花生 <b id="ch-score">0</b> / 12');
+  st.innerHTML = `<div class="holes">${Array.from({ length: 9 }, () => `<button class="hole" aria-label="洞"><span class="pn"><svg width="34" height="51" aria-hidden="true"><use href="#peanut"/></svg></span></button>`).join('')}</div>`;
+  const holes = [...st.querySelectorAll('.hole')]; let score = 0, last = -1;
+  holes.forEach(h => h.onclick = () => {
+    if (!h.classList.contains('up')) return;
+    h.classList.remove('up'); $('ch-score').textContent = ++score;
+    if (score >= 12) { chStop(); chFinish(g); }
+  });
+  chSpawn = setInterval(() => {
+    if ($('challenge-modal').classList.contains('hidden')) { chStop(); return; }
+    let i; do { i = Math.floor(Math.random() * 9); } while (i === last);
+    last = i; const h = holes[i]; h.classList.add('up'); setTimeout(() => h.classList.remove('up'), 800);
+  }, 620);
+  chCountdown(20, () => chLose(g, `時間到，只點中 ${score} 顆`));
+}
+
+// 遊戲 3：數字順序
+function gOrder(g) {
+  const st = chShell('依序點 1 到 12，下一個：<b id="ch-next">1</b>');
+  const nums = Array.from({ length: 12 }, (_, i) => i + 1).sort(() => Math.random() - .5);
+  st.innerHTML = `<div class="nums">${nums.map(n => `<button class="num" data-n="${n}">${n}</button>`).join('')}</div>`;
+  let next = 1;
+  st.querySelectorAll('.num').forEach(b => b.onclick = () => {
+    if (+b.dataset.n === next) {
+      b.classList.add('done'); next++;
+      $('ch-next').textContent = next > 12 ? '完成' : next;
+      if (next > 12) { chStop(); chFinish(g); }
+    } else { b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }
+  });
+  chCountdown(15, () => chLose(g, `時間到，只點到 ${next - 1}`));
+}
+
+// 管理員：驗證亂碼（可驗證最近 3 天）
+function verifyCode() {
+  const res = $('verify-res');
+  const v = $('verify-input').value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PNT/, '');
+  const target = 'PNT-' + v;
+  for (let d = 0; d < 3; d++) for (const m of MEMBERS) for (const g of CH_GAMES) {
+    if (chCode(m.account, dayKey(d), g.id) === target) {
+      res.className = 'verify-res ok';
+      res.innerHTML = `${ic('circle-check', 16)}<span>${m.name}（${m.account.replace('@pnts', '')}）・${g.name}・${dayKey(d)}<br>有效，可加 ${CH_REWARD} P</span>`;
+      return;
+    }
+  }
+  res.className = 'verify-res no';
+  res.innerHTML = `${ic('circle-x', 16)}<span>查無此亂碼（輸入錯誤或已超過 3 天）</span>`;
+}
+
+// 👥 會員資料
+const MEMBERS = [
+  { name: "ADMIN", role: "ADMIN", account: "ADMIN@pnts", password: "493089", defaultPoints: 0 },
+  { name: "Yi-Hsun", role: "教祖", account: "14072@pnts", password: "676767", defaultPoints: 0 },
+  { name: "Anne", role: "副教祖", account: "14021@pnts", password: "958473", defaultPoints: 200 },
+  { name: "Mei", role: "副教祖", account: "14030@pnts", password: "387233", defaultPoints: 0 },
+  { name: "Bella", role: "副教祖", account: "14083@pnts", password: "573728", defaultPoints: 50 },
+  { name: "Heng", role: "副教祖", account: "14093@pnts", password: "216761", defaultPoints: 200 },
+  { name: "Myaku Myaku", role: "副教祖", account: "testm@pnts", password: "pntexpo2025", defaultPoints: 0 },
+  { name: "Jerry", role: "信徒", account: "14133@pnts", password: "732892", defaultPoints: 300 },
+  { name: "Nathan", role: "信徒", account: "14171@pnts", password: "847231", defaultPoints: 300 },
+  { name: "Brian", role: "信徒", account: "14036@pnts", password: "637892", defaultPoints: -50 },
+  { name: "Spencer", role: "信徒", account: "14120@pnts", password: "435627", defaultPoints: 200 },
+  { name: "Eunice", role: "信徒", account: "14130@pnts", password: "958439", defaultPoints: 0 },
+  { name: "Charity", role: "信徒", account: "14243@pnts", password: "843723", defaultPoints: 0 },
+  { name: "Kiwi", role: "信徒", account: "14190@pnts", password: "463783", defaultPoints: 100 },
+  { name: "Alissa", role: "信徒", account: "14168@pnts", password: "738290", defaultPoints: 0 },
+  { name: "品漢:)", role: "信徒", account: "hank@pnts", password: "293023", defaultPoints: 0 },
+  { name: "Xiann", role: "信徒", account: "14040@pnts", password: "452678", defaultPoints: 0 },
+  { name: "ELAINE", role: "信徒", account: "14177@pnts", password: "362783", defaultPoints: -200 }
+];
+
+let currentUser = null, loginTimer = null;
+
+function getGreeting() { const h = new Date().getHours(); return (h >= 5 && h < 12) ? "早安" : (h >= 12 && h < 18) ? "午安" : "晚安"; }
+
+function findMember(input) {
+  const find = acc => MEMBERS.find(m => m.account.toLowerCase() === (acc + "@pnts").toLowerCase());
+  return find(input) || (/^j/i.test(input) ? find(input.slice(1)) : null);
+}
+
+function executeLogin() {
+  if (loginTimer) return;
+  const msg = $('login-msg');
+  const user = findMember($('account-input').value.trim());
+  if (!user) { msg.innerText = "找不到此會員帳號。"; return; }
+  if (user.password !== $('password-input').value) { msg.innerText = "密碼錯誤，請再試一次。"; return; }
+
+  currentUser = user; msg.innerText = "";
+  $('login-view').classList.add('hidden');
+  const lv = $('loading-view'), fill = $('loading-progress-fill');
+  lv.classList.remove('hidden');
+  fill.style.transition = "none"; fill.style.width = "0%"; void fill.offsetWidth;
+  fill.style.transition = ""; fill.style.width = "100%";
+
+  loginTimer = setTimeout(() => {
+    loginTimer = null;
+    lv.classList.add('hidden');
+    $('home-view').classList.remove('hidden');
+    $('greeting-text').innerText = getGreeting();
+    $('display-user-name').innerText = currentUser.name;
+    $('display-user-id').innerText = currentUser.account.replace('@pnts', '').toUpperCase();
+    chUpdateHome();
+    const badge = $('user-role-badge'); badge.innerText = currentUser.role; badge.dataset.role = currentUser.role;
+    const pts = $('display-user-points'); pts.innerText = `${currentUser.defaultPoints} P`;
+    pts.classList.toggle('negative', currentUser.defaultPoints < 0);
+    $('anno-title').innerText = CURRENT_ANNOUNCEMENT.title;
+    $('anno-content').innerText = CURRENT_ANNOUNCEMENT.content;
+    const img = $('anno-image');
+    if (CURRENT_ANNOUNCEMENT.image && CURRENT_ANNOUNCEMENT.image.trim()) { img.src = CURRENT_ANNOUNCEMENT.image; img.classList.remove('hidden'); }
+    else img.classList.add('hidden');
+    $('admin-controls').classList.toggle('hidden', currentUser.role !== "ADMIN");
+    initCalendar();
+  }, 3000);
+}
+
+function handleLogout() {
+  clearTimeout(loginTimer); loginTimer = null; chStop(); currentUser = null;
+  ['home-view', 'loading-view', 'points-modal', 'calendar-modal', 'fortune-modal', 'challenge-modal'].forEach(id => $(id).classList.add('hidden'));
+  $('login-view').classList.remove('hidden');
+  $('account-input').value = ""; $('password-input').value = ""; $('password-input').type = "password";
+  $('pwd-eye').innerHTML = '<use href="#i-eye"/>';
+  $('login-msg').innerText = "";
+  resetFortune();
+}
+</script>
+</body>
+</html>
