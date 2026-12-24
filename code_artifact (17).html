@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVOCADO Air | 酪梨航空機上娛樂系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS for Real Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        avocado: {
+                            50: '#f4f7ee',
+                            100: '#e6edd9',
+                            200: '#cfe0b4',
+                            500: '#65a30d',
+                            600: '#4d7c0f',
+                            700: '#3f6212',
+                            800: '#1f2d16',
+                            900: '#111a0c',
+                            950: '#0a1007',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a1007;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(101, 163, 13, 0.5);
+            border-radius: 3px;
+        }
+        /* 玻璃擬態效果 */
+        .glass {
+            background: rgba(17, 26, 12, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            background: rgba(101, 163, 13, 0.18);
+            border-color: rgba(132, 204, 22, 0.5);
+            transform: translateY(-2px);
+        }
+        /* 地圖容器 */
+        #flight-map {
+            height: 100%;
+            width: 100%;
+            z-index: 10;
+            background: #0f172a;
+        }
+        .leaflet-container {
+            background: #0b1120 !important;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif !important;
+        }
+        /* 真實衛星地圖微調，讓航線更清晰 */
+        .leaflet-tile-pane {
+            filter: brightness(85%) contrast(108%) saturate(90%);
+        }
+        /* 飛機圖示旋轉 */
+        .plane-marker {
+            transition: transform 0.3s linear;
+            filter: drop-shadow(0 0 8px rgba(132, 204, 22, 0.9));
+        }
+        /* 頁面切換動畫 */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.99); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        /* 廣播波形動畫 */
+        @keyframes wave {
+            0%, 100% { height: 8px; }
+            50% { height: 28px; }
+        }
+        .wave-bar {
+            animation: wave 1s ease-in-out infinite;
+        }
+        /* 抵達感謝搭乘動畫 */
+        @keyframes kenBurns {
+            0% { transform: scale(1) translateY(0); }
+            100% { transform: scale(1.1) translateY(-10px); }
+        }
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(28px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.45; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.12); }
+        }
+        .arrival-bg-anim {
+            animation: kenBurns 18s ease-out forwards;
+        }
+        .arrival-stagger-1 { animation: floatUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+        .arrival-stagger-2 { animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
+        .arrival-stagger-3 { animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+        .arrival-stagger-4 { animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both; }
+        .arrival-glow {
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- ==================== 頂部全域狀態列 (進入主系統後顯示) ==================== -->
+    <header id="global-header" class="hidden h-14 px-4 md:px-6 glass border-b border-white/10 items-center justify-between z-40 shrink-0">
+        <div class="flex items-center gap-4">
+            <!-- 還原您提供的 AVOCADO 幾何 Logo -->
+            <button onclick="showSection('home')" class="flex items-center hover:opacity-80 transition">
+                <svg viewBox="0 0 380 56" class="h-6 w-auto text-white" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 46 L26 10 L40 46" />
+                    <path d="M62 10 L76 46 L90 10" />
+                    <ellipse cx="130" cy="28" rx="18" ry="18" />
+                    <path d="M194 14 A18 18 0 1 0 194 42" />
+                    <path d="M214 46 L228 10 L242 46" />
+                    <path d="M266 10 L278 10 A18 18 0 0 1 278 46 L266 46 Z" />
+                    <ellipse cx="332" cy="28" rx="18" ry="18" />
+                </svg>
+            </button>
+            <div class="hidden sm:flex items-center gap-2 text-xs text-avocado-200 bg-avocado-900/80 px-3 py-1 rounded-full border border-avocado-500/30">
+                <span id="header-flight-no" class="font-bold text-white">AVO-108</span>
+                <span id="header-route">TPE → NRT</span>
+            </div>
+        </div>
+
+        <!-- 中央即時飛行進度條 (全系統同步) -->
+        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xs lg:max-w-sm mx-4">
+            <span id="header-orig-code" class="text-[11px] font-bold text-white/80 font-mono">TPE</span>
+            <div class="flex-1 relative h-1.5 bg-white/15 rounded-full overflow-visible">
+                <div id="header-progress-bar" class="h-full bg-gradient-to-r from-lime-600 to-lime-400 rounded-full transition-all duration-1000" style="width: 0%;"></div>
+                <div id="header-progress-plane" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-1000 text-lime-400" style="left: 0%;">
+                    <i data-lucide="plane" class="w-3.5 h-3.5 rotate-45 fill-lime-400"></i>
+                </div>
+            </div>
+            <span id="header-dest-code" class="text-[11px] font-bold text-white/80 font-mono">NRT</span>
+            <span id="header-eta" class="text-[10px] font-mono text-lime-300 bg-lime-900/50 border border-lime-500/30 px-2 py-0.5 rounded-full whitespace-nowrap">2h 25m</span>
+        </div>
+
+        <!-- 右側時間與語言切換 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span class="hidden md:inline-block text-xs font-semibold text-white/50 pr-2 border-r border-white/15">SEAT 6K</span>
+            <button onclick="showToast('已切換閱讀燈狀態')" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-amber-300 transition" title="閱讀燈">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="showToast('已呼叫空服員，請稍候')" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-lime-300 transition" title="服務鈴">
+                <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            </button>
+            <div class="hidden sm:flex items-center gap-1.5 text-xs text-white/80 ml-1">
+                <i data-lucide="wifi" class="w-4 h-4 text-avocado-500"></i>
+                <span id="header-clock" class="font-mono">20:22</span>
+            </div>
+            <button onclick="goToScreen('screen-language')" class="text-xs px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition flex items-center gap-1">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                <span id="current-lang-label">繁中</span>
+            </button>
+            <button onclick="goToScreen('screen-setup')" class="text-xs px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition hidden sm:flex items-center gap-1" title="更改航線">
+                <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== 1. 航班設定頁 (選擇出發地與目的地) ==================== -->
+    <section id="screen-setup" class="screen active h-full w-full flex-col items-center justify-center relative p-4 overflow-y-auto">
+        <div id="setup-bg" class="absolute inset-0 bg-cover bg-center transition-all duration-700" style="background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=80');"></div>
+        <div class="absolute inset-0 bg-gradient-to-br from-avocado-950/90 via-avocado-950/75 to-black/85"></div>
+
+        <div class="relative z-10 w-full max-w-2xl glass rounded-3xl p-6 sm:p-10 shadow-2xl border border-white/15">
+            <!-- Logo -->
+            <div class="flex flex-col items-center mb-8">
+                <svg viewBox="0 0 380 56" class="h-10 sm:h-12 w-auto text-white mb-2" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 46 L26 10 L40 46" />
+                    <path d="M62 10 L76 46 L90 10" />
+                    <ellipse cx="130" cy="28" rx="18" ry="18" />
+                    <path d="M194 14 A18 18 0 1 0 194 42" />
+                    <path d="M214 46 L228 10 L242 46" />
+                    <path d="M266 10 L278 10 A18 18 0 0 1 278 46 L266 46 Z" />
+                    <ellipse cx="332" cy="28" rx="18" ry="18" />
+                </svg>
+                <p class="text-lime-400 tracking-[0.25em] text-xs uppercase font-semibold">Avocado Air · 航班航線設定</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label for="select-origin" class="block text-xs text-white/70 mb-2 font-medium">出發地 (Origin)</label>
+                    <select id="select-origin" onchange="previewRouteImage()" class="w-full bg-black/50 border border-white/20 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-lime-500 transition">
+                        <option value="TPE" selected>台北 (TPE)</option>
+                        <option value="NRT">東京 (NRT)</option>
+                        <option value="ICN">首爾 (ICN)</option>
+                        <option value="SIN">新加坡 (SIN)</option>
+                        <option value="LHR">倫敦 (LHR)</option>
+                        <option value="JFK">紐約 (JFK)</option>
+                        <option value="SFO">舊金山 (SFO)</option>
+                        <option value="SYD">雪梨 (SYD)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="select-dest" class="block text-xs text-white/70 mb-2 font-medium">目的地 (Destination)</label>
+                    <select id="select-dest" onchange="previewRouteImage()" class="w-full bg-black/50 border border-white/20 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-lime-500 transition">
+                        <option value="TPE">台北 (TPE)</option>
+                        <option value="NRT" selected>東京 (NRT)</option>
+                        <option value="ICN">首爾 (ICN)</option>
+                        <option value="SIN">新加坡 (SIN)</option>
+                        <option value="LHR">倫敦 (LHR)</option>
+                        <option value="JFK">紐約 (JFK)</option>
+                        <option value="SFO">舊金山 (SFO)</option>
+                        <option value="SYD">雪梨 (SYD)</option>
+                    </select>
+                </div>
+            </div>
+
+            <p id="route-error" class="hidden text-xs text-rose-400 text-center mb-4">出發地與目的地不能相同，請重新選擇。</p>
+
+            <button onclick="confirmFlightSetup()" class="w-full bg-lime-600 hover:bg-lime-500 text-white font-semibold py-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-xl shadow-lime-900/50">
+                <span>確認航線並登機</span>
+                <i data-lucide="plane-takeoff" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== 2. 歡迎頁面 (依目的地動態背景 - 6K 極簡科技風格) ==================== -->
+    <section id="screen-welcome" onclick="goToScreen('screen-language')" class="screen h-full w-full flex-col items-center justify-between relative p-6 sm:p-10 overflow-hidden cursor-pointer select-none">
+        <div id="welcome-bg" class="absolute inset-0 bg-cover bg-center transition-all duration-1000 scale-105"></div>
+        <!-- 清透藍綠色漸層遮罩，還原星宇/精品航空螢幕質感 -->
+        <div class="absolute inset-0 bg-gradient-to-tr from-[#071a24]/80 via-[#0d2a2f]/35 to-[#081f28]/70"></div>
+
+        <!-- 頂部狀態列：左側座位號 + 右側機上控制圖示 -->
+        <div class="relative z-10 w-full flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <span class="text-2xl sm:text-3xl font-light tracking-wider text-white/95 font-sans">6K</span>
+                <div class="hidden sm:flex items-center gap-2 text-xs text-white/70 border-l border-white/20 pl-4">
+                    <span id="welcome-flight-no" class="font-semibold text-lime-300">AVO-108</span>
+                    <span id="welcome-route-code">TPE → NRT</span>
+                </div>
+            </div>
+            <!-- 右側極簡圖示列 (阻止點擊穿透) -->
+            <div onclick="event.stopPropagation()" class="flex items-center gap-3 sm:gap-5 text-white/75">
+                <button onclick="showToast('已開啟閱讀燈')" class="hover:text-white transition" title="閱讀燈"><i data-lucide="lightbulb" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
+                <button onclick="showToast('已呼叫空服員服務')" class="hover:text-white transition" title="服務鈴"><i data-lucide="bell" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
+                <button onclick="showToast('藍牙耳機配對已就緒')" class="hover:text-white transition hidden sm:block" title="藍牙"><i data-lucide="bluetooth" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
+                <button onclick="triggerAnnouncement()" class="hover:text-white transition" title="客艙廣播 (A)"><i data-lucide="volume-2" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
+                <button onclick="goToScreen('screen-setup')" class="hover:text-white transition" title="更改航線設定"><i data-lucide="settings" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
+            </div>
+        </div>
+
+        <!-- 中央/偏右 視覺焦點文字 -->
+        <div class="relative z-10 w-full max-w-6xl mx-auto flex flex-col items-end justify-center flex-1 pr-2 sm:pr-12 text-right">
+            <h2 class="text-4xl sm:text-6xl md:text-7xl font-light tracking-[0.14em] text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)] leading-tight">
+                WELCOME<br>ONBOARD
+            </h2>
+            <p class="mt-3 text-xs sm:text-sm tracking-[0.35em] text-white/85 uppercase animate-pulse font-medium">
+                TOUCH TO BEGIN
+            </p>
+            <div class="mt-5 flex flex-wrap items-center justify-end gap-3 text-xs text-white/80">
+                <span id="welcome-title" class="font-medium text-lime-300">歡迎飛往東京</span>
+                <span class="text-white/30">·</span>
+                <span id="welcome-duration">預估飛行 3小時 15分</span>
+                <span class="text-white/30">·</span>
+                <span id="welcome-distance">2,140 km</span>
+            </div>
+        </div>
+
+        <!-- 底部：左側 AVOCADO 幾何 Logo + 右側大型座位號浮水印 -->
+        <div class="relative z-10 w-full flex justify-between items-end">
+            <div class="flex flex-col gap-1">
+                <svg viewBox="0 0 380 56" class="h-6 sm:h-7 w-auto text-white/85" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 46 L26 10 L40 46" />
+                    <path d="M62 10 L76 46 L90 10" />
+                    <ellipse cx="130" cy="28" rx="18" ry="18" />
+                    <path d="M194 14 A18 18 0 1 0 194 42" />
+                    <path d="M214 46 L228 10 L242 46" />
+                    <path d="M266 10 L278 10 A18 18 0 0 1 278 46 L266 46 Z" />
+                    <ellipse cx="332" cy="28" rx="18" ry="18" />
+                </svg>
+                <button onclick="event.stopPropagation(); goToScreen('screen-setup')" class="text-[11px] text-white/50 hover:text-white transition text-left w-fit">更改出發地與目的地</button>
+            </div>
+            <div class="text-4xl sm:text-5xl font-light text-white/90 tracking-wider drop-shadow-lg">6K</div>
+        </div>
+    </section>
+
+    <!-- ==================== 3. 語言選擇頁 ==================== -->
+    <section id="screen-language" class="screen h-full w-full flex-col items-center justify-center relative p-6">
+        <div class="absolute inset-0 bg-gradient-to-br from-avocado-950 via-avocado-900 to-black"></div>
+        <div class="relative z-10 w-full max-w-xl text-center">
+            <div class="mb-6 flex justify-center">
+                <svg viewBox="0 0 380 56" class="h-9 w-auto text-white" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 46 L26 10 L40 46" />
+                    <path d="M62 10 L76 46 L90 10" />
+                    <ellipse cx="130" cy="28" rx="18" ry="18" />
+                    <path d="M194 14 A18 18 0 1 0 194 42" />
+                    <path d="M214 46 L228 10 L242 46" />
+                    <path d="M266 10 L278 10 A18 18 0 0 1 278 46 L266 46 Z" />
+                    <ellipse cx="332" cy="28" rx="18" ry="18" />
+                </svg>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold mb-2">請選擇語言 / Select Language</h2>
+            <p class="text-sm text-white/60 mb-8">言語を選択してください</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button onclick="setLanguage('zh')" class="glass-card rounded-2xl p-6 flex flex-col items-center gap-2 group">
+                    <span class="text-3xl">🇹🇼</span>
+                    <span class="font-bold text-lg group-hover:text-lime-400">繁體中文</span>
+                    <span class="text-xs text-white/50">Traditional Chinese</span>
+                </button>
+                <button onclick="setLanguage('en')" class="glass-card rounded-2xl p-6 flex flex-col items-center gap-2 group">
+                    <span class="text-3xl">🇺🇸</span>
+                    <span class="font-bold text-lg group-hover:text-lime-400">English</span>
+                    <span class="text-xs text-white/50">英文</span>
+                </button>
+                <button onclick="setLanguage('ja')" class="glass-card rounded-2xl p-6 flex flex-col items-center gap-2 group">
+                    <span class="text-3xl">🇯🇵</span>
+                    <span class="font-bold text-lg group-hover:text-lime-400">日本語</span>
+                    <span class="text-xs text-white/50">Japanese</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. 主娛樂系統 ==================== -->
+    <main id="screen-app" class="screen flex-1 w-full overflow-hidden flex-col md:flex-row relative">
+        
+        <!-- 左側導覽列 (桌機) / 底部導覽列 (手機) -->
+        <nav class="glass border-t md:border-t-0 md:border-r border-white/10 flex md:flex-col justify-around md:justify-start md:w-56 p-2 md:p-4 gap-1 md:gap-2 order-2 md:order-1 shrink-0 z-30">
+            <button data-nav="home" onclick="showSection('home')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span>首頁</span>
+            </button>
+            <button data-nav="map" onclick="showSection('map')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="map" class="w-5 h-5"></i>
+                <span>飛行地圖</span>
+            </button>
+            <button data-nav="movies" onclick="showSection('movies')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="film" class="w-5 h-5"></i>
+                <span>精選電影</span>
+            </button>
+            <button data-nav="music" onclick="showSection('music')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="music" class="w-5 h-5"></i>
+                <span>機上音樂</span>
+            </button>
+            <button data-nav="shows" onclick="showSection('shows')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="tv" class="w-5 h-5"></i>
+                <span>電視節目</span>
+            </button>
+            <button data-nav="dutyfree" onclick="showSection('dutyfree')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                <span>免稅商品</span>
+            </button>
+            <button data-nav="dining" onclick="showSection('dining')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="utensils" class="w-5 h-5"></i>
+                <span>航班餐點</span>
+            </button>
+            <button data-nav="games" onclick="showSection('games')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                <span>機上遊戲</span>
+            </button>
+            <button data-nav="youtube" onclick="showSection('youtube')" class="nav-btn flex flex-col md:flex-row items-center gap-1 md:gap-3 px-3 py-2.5 rounded-xl text-xs md:text-sm font-medium transition">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 fill-red-500 shrink-0"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <span>YouTube</span>
+            </button>
+        </nav>
+
+        <!-- 右側主內容區 -->
+        <div class="flex-1 h-full overflow-y-auto order-1 md:order-2 relative">
+            <!-- === 分頁: 首頁 === -->
+            <div id="section-home" class="content-section p-4 sm:p-8 space-y-6">
+                <div id="home-hero" class="relative h-56 sm:h-64 rounded-3xl overflow-hidden bg-cover bg-center border border-white/15 shadow-2xl flex items-end p-6 sm:p-8">
+                    <div class="absolute inset-0 bg-gradient-to-t from-avocado-950/95 via-avocado-950/45 to-transparent"></div>
+                    <div class="relative z-10 w-full flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <span class="inline-block text-[11px] font-bold tracking-widest uppercase text-lime-300 bg-lime-900/60 border border-lime-500/30 px-3 py-1 rounded-full mb-2">AVOCADO AIR · AVO-108</span>
+                            <h1 id="home-hero-title" class="text-2xl sm:text-4xl font-bold text-white">台北 → 東京</h1>
+                            <p id="home-hero-sub" class="text-xs sm:text-sm text-white/75 mt-1">距離目的地還有 1,605 km · 總航程 2,140 km</p>
+                        </div>
+                        <button onclick="showSection('map')" class="bg-lime-600 hover:bg-lime-500 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2 w-fit">
+                            <i data-lucide="compass" class="w-4 h-4"></i>
+                            <span>開啟即時航線圖</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="w-full sm:flex-1">
+                        <div class="flex items-center justify-between text-xs mb-2">
+                            <span class="text-white/70 font-medium">目前飛行進度</span>
+                            <span id="home-progress-text" class="text-lime-400 font-bold font-mono">25%</span>
+                        </div>
+                        <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div id="home-progress-bar" class="h-full bg-gradient-to-r from-lime-600 to-lime-400 rounded-full transition-all duration-700" style="width: 25%;"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                        <button onclick="showToast('已呼叫空服員，請稍候')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition border border-white/10">
+                            <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>服務鈴</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- === 分頁: 精選電影 === -->
+            <div id="section-movies" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold" data-i18n="nav_movies">精選電影</h2>
+                        <p class="text-xs text-white/60 mt-1">收錄 24 部國際院線強片與奧斯卡經典 · 支援多國語音與字幕</p>
+                    </div>
+                    <div id="movie-categories" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div id="movies-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4"></div>
+            </div>
+
+            <!-- === 分頁: 機上音樂 === -->
+            <div id="section-music" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-bold" data-i18n="nav_music">機上音樂</h2>
+                    <div id="music-now-playing" class="hidden text-xs text-lime-400 items-center gap-2 bg-lime-900/40 px-3 py-1.5 rounded-full border border-lime-500/30">
+                        <i data-lucide="disc-3" class="w-4 h-4 animate-spin"></i>
+                        <span id="music-track-name">正在播放...</span>
+                    </div>
+                </div>
+                <div id="music-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+            <!-- === 分頁: 電視節目 === -->
+            <div id="section-shows" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <h2 class="text-2xl font-bold" data-i18n="nav_shows">電視節目</h2>
+                <div id="shows-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+            <!-- === 分頁: 免稅商品 === -->
+            <div id="section-dutyfree" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-bold" data-i18n="nav_dutyfree">免稅商品</h2>
+                    <div class="text-sm bg-white/10 px-4 py-1.5 rounded-full flex items-center gap-2">
+                        <i data-lucide="shopping-cart" class="w-4 h-4 text-lime-400"></i>
+                        <span>購物車：<strong id="cart-count">0</strong> 件</span>
+                    </div>
+                </div>
+                <div id="dutyfree-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+            <!-- === 分頁: 航班餐點 === -->
+            <div id="section-dining" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <h2 class="text-2xl font-bold" data-i18n="nav_dining">航班餐點</h2>
+                <div id="dining-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+            </div>
+
+            <!-- === 分頁: 機上遊戲中心 (7款完整可玩遊戲) === -->
+            <div id="section-games" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold flex items-center gap-2">
+                            <i data-lucide="gamepad-2" class="w-6 h-6 text-lime-400"></i>
+                            <span>機上遊戲中心</span>
+                        </h2>
+                        <p class="text-xs text-white/60 mt-1">收錄 7 款休閒與跨座位對戰遊戲 · 支援鍵盤、滑鼠與觸控</p>
+                    </div>
+                </div>
+                <!-- 遊戲大廳選單 (升級精美封面版) -->
+                <div id="games-lobby" class="space-y-4">
+                    <!-- 跨座位連線狀態列 -->
+                    <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-lime-500/20">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-lime-500/20 flex items-center justify-center text-lime-400">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">跨座位連線對戰大廳 (Seat-to-Seat)</h3>
+                                <p class="text-[11px] text-white/55">目前座位：<strong class="text-lime-300">6K</strong> · 可邀請同行座位一起遊玩</p>
+                            </div>
+                        </div>
+                        <button onclick="showSeatConnectUnavailable()" class="bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-2 w-fit">
+                            <i data-lucide="wifi-off" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>連線其他座位 (暫不支援)</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div onclick="openGame('tictactoe')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-rose-900/70 via-rose-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-rose-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">⭕</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">雙人 / 座位連線</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">圈圈叉叉</h3>
+                                <p class="text-xs text-white/65 mt-1">經典 3×3 策略對戰，支援單人雙角或跨座位連線（暫不支援）。</p>
+                            </div>
+                            <span class="text-xs text-rose-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('monopoly')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-amber-900/70 via-amber-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-amber-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🎲</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">多人 / 座位連線</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">航空大富翁</h3>
+                                <p class="text-xs text-white/65 mt-1">擲骰子環遊 TPE、NRT、LHR 等航點買地收租！</p>
+                            </div>
+                            <span class="text-xs text-amber-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('2048')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-lime-900/70 via-emerald-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-lime-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-lime-500/20 border border-lime-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🔢</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-lime-500/20 text-lime-300 border border-lime-500/30">單人益智</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">酪梨 2048</h3>
+                                <p class="text-xs text-white/65 mt-1">合併相同數字方塊，挑戰組成 2048！支援鍵盤與按鈕。</p>
+                            </div>
+                            <span class="text-xs text-lime-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('angry')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-orange-900/70 via-orange-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-orange-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-orange-500/20 border border-orange-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🥑</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">物理彈射</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">憤怒酪梨</h3>
+                                <p class="text-xs text-white/65 mt-1">滑鼠或手指往後拉動彈弓瞄準發射，擊倒所有目標！</p>
+                            </div>
+                            <span class="text-xs text-orange-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('snake')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-emerald-900/70 via-teal-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-emerald-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🐍</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">經典街機</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">酪梨貪食蛇</h3>
+                                <p class="text-xs text-white/65 mt-1">吃掉發光酪梨越長越大，別撞到牆壁或自己。</p>
+                            </div>
+                            <span class="text-xs text-emerald-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('breakout')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-sky-900/70 via-sky-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-sky-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🧱</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">反應挑戰</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">酪梨打磚塊</h3>
+                                <p class="text-xs text-white/65 mt-1">移動底部擋板反彈能量球，清空所有空中磚塊！</p>
+                            </div>
+                            <span class="text-xs text-sky-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+
+                        <div onclick="openGame('memory')" class="group relative rounded-3xl overflow-hidden cursor-pointer border border-white/15 bg-gradient-to-br from-purple-900/70 via-purple-950/60 to-black p-5 flex flex-col gap-4 transition hover:-translate-y-1 hover:border-purple-400/60 shadow-xl">
+                            <div class="flex items-start justify-between">
+                                <div class="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-3xl group-hover:scale-110 transition">🃏</div>
+                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">記憶配對</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-white">記憶翻牌配對</h3>
+                                <p class="text-xs text-white/65 mt-1">翻開相同圖案的飛行卡片，用最少步數完成配對！</p>
+                            </div>
+                            <span class="text-xs text-purple-300 font-semibold mt-auto">進入遊戲 →</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 遊戲遊玩舞台 -->
+                <div id="game-stage" class="hidden glass rounded-3xl p-5 sm:p-6 border border-white/15 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                        <div>
+                            <h3 id="game-stage-title" class="text-lg font-bold text-white">遊戲標題</h3>
+                            <p id="game-stage-hint" class="text-xs text-white/60 mt-0.5">遊戲提示</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs bg-black/40 border border-white/10 px-3 py-1.5 rounded-full">分數：<strong id="game-score" class="text-lime-400 font-mono">0</strong></span>
+                            <button id="game-back-btn" onclick="closeActiveGame()" class="hidden text-xs bg-white/10 hover:bg-white/20 text-white px-3.5 py-1.5 rounded-xl transition items-center gap-1.5">
+                                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                <span>返回大廳</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="game-container" class="flex flex-col items-center justify-center min-h-[260px]"></div>
+                </div>
+            </div>
+
+            <!-- === 分頁: 飛行地圖 === -->
+            <div id="section-map" class="content-section hidden h-full w-full relative">
+                <div id="flight-map"></div>
+                <div class="absolute top-4 left-4 right-4 sm:right-auto sm:w-80 z-20 glass rounded-2xl p-4 space-y-3 border border-white/15 shadow-2xl">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-lime-400 font-semibold tracking-wider uppercase">LIVE FLIGHT TRACKER</p>
+                            <h3 id="map-route-title" class="text-lg font-bold text-white">TPE → NRT</h3>
+                        </div>
+                        <span id="map-progress-text" class="text-sm font-bold text-lime-300 font-mono">25%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                        <div id="map-progress-bar" class="h-full bg-gradient-to-r from-lime-600 to-lime-400 rounded-full transition-all duration-700" style="width: 25%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-white/75">
+                        <span id="map-remaining-dist">剩餘 1,605 km</span>
+                        <span id="map-coords" class="font-mono text-[11px] text-lime-300">25.08°N, 121.23°E</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- === 分頁: YouTube 內嵌影音 === -->
+            <div id="section-youtube" class="content-section hidden p-4 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold flex items-center gap-2.5">
+                            <svg viewBox="0 0 24 24" class="w-7 h-7 fill-red-500 shrink-0"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                            <span>機上 YouTube 影音</span>
+                        </h2>
+                        <p class="text-xs text-white/60 mt-1">全程內嵌於娛樂系統內播放，無須離開本視窗</p>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input id="yt-url-input" type="text" placeholder="貼上 YouTube 網址或影片 ID" class="flex-1 sm:w-64 bg-black/50 border border-white/20 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-red-500 transition" />
+                        <button onclick="loadCustomYouTube()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shrink-0">播放</button>
+                    </div>
+                </div>
+                <div class="relative w-full aspect-video rounded-3xl overflow-hidden bg-black border border-white/15 shadow-2xl">
+                    <iframe id="yt-main-iframe" class="w-full h-full" src="https://www.youtube-nocookie.com/embed/zSWdZVtXT7E?rel=0" title="YouTube video player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                    <video id="yt-fallback-video" class="hidden w-full h-full object-cover" src="avocado_plane.mp4" controls loop playsinline></video>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-white/60">
+                    <span>註：沙盒預覽環境（無網域）會觸發 YouTube Error 153；部署至網頁或 Live Server 即可正常內嵌播放。</span>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="text-sky-400 hover:text-sky-300 underline cursor-pointer">
+                            選擇本機影片 (.mp4) 直接播放
+                            <input type="file" accept="video/*" class="hidden" onchange="playLocalVideoFile(event)" />
+                        </label>
+                        <button id="demo-video-btn" onclick="toggleDemoVideo()" class="text-lime-400 hover:text-lime-300 underline cursor-pointer">改用內建 AVOCADO 飛機影片測試播放</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 迷你音樂播放器 -->
+    <div id="mini-player" class="hidden fixed bottom-16 md:bottom-4 right-4 z-40 glass border border-white/15 rounded-2xl px-4 py-2.5 items-center gap-3 shadow-2xl">
+        <i id="mini-player-disc" data-lucide="disc-3" class="w-6 h-6 text-lime-400"></i>
+        <div class="max-w-[140px]">
+            <p class="text-[10px] text-white/50">正在播放</p>
+            <p id="mini-player-title" class="text-xs font-bold truncate">曲目名稱</p>
+        </div>
+        <button onclick="toggleMiniPlayer()" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition">
+            <i id="mini-player-icon" data-lucide="pause" class="w-3.5 h-3.5"></i>
+        </button>
+        <button onclick="closeMiniPlayer()" class="p-1 text-white/50 hover:text-white transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+    </div>
+
+    <!-- 電影詳情彈窗 -->
+    <div id="modal-movie" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md items-center justify-center p-4">
+        <div class="w-full max-w-2xl glass rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+            <div id="movie-modal-banner" class="h-56 bg-cover bg-center relative flex items-end p-6">
+                <div class="absolute inset-0 bg-gradient-to-t from-avocado-950 via-avocado-950/50 to-transparent"></div>
+                <button onclick="closeMovieModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 flex items-center justify-center text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="relative z-10">
+                    <h3 id="movie-modal-title" class="text-2xl sm:text-3xl font-bold text-white">電影標題</h3>
+                    <p id="movie-modal-en" class="text-xs text-white/70 mt-0.5">Movie Title</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span id="movie-modal-rating" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-semibold">IMDb 8.5</span>
+                    <span id="movie-modal-age" class="px-2.5 py-1 rounded-full bg-white/10 text-white/80">PG-13</span>
+                    <span id="movie-modal-duration" class="px-2.5 py-1 rounded-full bg-white/10 text-white/80">148 分鐘</span>
+                    <span id="movie-modal-cat" class="px-2.5 py-1 rounded-full bg-lime-500/20 text-lime-300">科幻冒險</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px] text-white/70">
+                    <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-1.5"><i data-lucide="headphones" class="w-3.5 h-3.5 text-lime-400"></i>音訊：英語 / 國語 / 日語</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-1.5"><i data-lucide="captions" class="w-3.5 h-3.5 text-lime-400"></i>字幕：繁體中文 / English / 日本語</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-1.5"><i data-lucide="monitor-play" class="w-3.5 h-3.5 text-lime-400"></i>HD 1080p</span>
+                </div>
+                <p id="movie-modal-desc" class="text-sm text-white/75 leading-relaxed">電影簡介...</p>
+                <div id="movie-unavailable-alert" class="hidden items-center gap-2.5 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs p-3.5 rounded-2xl">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>電影暫時無法播放（目前為機上娛樂系統展示模式 / 內容授權尚未啟用）。</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <button id="movie-play-btn" onclick="attemptPlayMovie()" class="bg-lime-600 hover:bg-lime-500 text-white font-semibold px-6 py-2.5 rounded-xl text-sm flex items-center gap-2 transition">
+                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        <span>立即播放</span>
+                    </button>
+                    <button onclick="openMovieTrailerEmbed()" class="bg-red-600/90 hover:bg-red-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 transition">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                        <span>內嵌預告</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 強制安全示範影片彈窗 -->
+    <div id="modal-safety" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-lg items-center justify-center p-4">
+        <div class="w-full max-w-4xl glass rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+            <div class="px-6 py-4 bg-rose-600/20 border-b border-rose-500/30 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span class="text-xs font-bold tracking-wider uppercase text-rose-300">強制安全示範播放中，請勿關閉</span>
+                </div>
+                <span id="safety-scene-badge" class="text-xs font-mono bg-black/40 px-2.5 py-1 rounded-full text-white/80">1 / 6</span>
+            </div>
+            <div class="relative aspect-video bg-black overflow-hidden">
+                <div id="safety-visual" class="w-full h-full"></div>
+                <div class="absolute bottom-4 left-4 right-4 bg-black/75 backdrop-blur-md border border-white/15 rounded-2xl px-5 py-3 flex items-center gap-3">
+                    <span id="safety-speaker" class="text-[11px] font-bold text-lime-300 bg-lime-900/60 border border-lime-500/30 px-2.5 py-1 rounded-full whitespace-nowrap">AVOCADO 機長</span>
+                    <p id="safety-desc" class="text-xs sm:text-sm text-white font-medium">正在載入安全示範...</p>
+                </div>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 id="safety-title" class="text-lg font-bold text-white">歡迎搭乘酪梨航空</h3>
+                        <p id="safety-subtitle" class="text-xs text-white/50">AVOCADO Air × Jellycat Special Edition</p>
+                    </div>
+                    <div id="safety-dots" class="flex items-center gap-1.5"></div>
+                </div>
+                <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div id="safety-progress-bar" class="h-full bg-gradient-to-r from-lime-600 to-lime-400 transition-all duration-100" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客艙廣播彈窗 -->
+    <div id="modal-announcement" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md items-center justify-center p-4">
+        <div class="w-full max-w-md glass rounded-3xl p-8 text-center border border-white/15 shadow-2xl space-y-5">
+            <div class="flex items-end justify-center gap-1.5 h-8">
+                <div class="w-1.5 bg-lime-400 rounded-full wave-bar" style="animation-delay:0s"></div>
+                <div class="w-1.5 bg-lime-400 rounded-full wave-bar" style="animation-delay:0.2s"></div>
+                <div class="w-1.5 bg-lime-400 rounded-full wave-bar" style="animation-delay:0.4s"></div>
+                <div class="w-1.5 bg-lime-400 rounded-full wave-bar" style="animation-delay:0.1s"></div>
+                <div class="w-1.5 bg-lime-400 rounded-full wave-bar" style="animation-delay:0.3s"></div>
+            </div>
+            <div>
+                <h3 class="text-xl font-bold text-white">客艙廣播中</h3>
+                <p class="text-xs text-lime-400 mt-1">PA ANNOUNCEMENT</p>
+            </div>
+            <p class="text-sm text-white/75 leading-relaxed">各位貴賓您好，本班機目前正平穩巡航中，請於就座時繫妥安全帶。如需協助請隨時按下服務鈴，祝您旅途愉快。</p>
+            <button onclick="closeModals()" class="w-full bg-white/10 hover:bg-white/20 text-white text-sm font-semibold py-2.5 rounded-xl transition">關閉視窗</button>
+        </div>
+    </div>
+
+    <!-- Toast 提示框 -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[60] glass border border-lime-500/40 px-5 py-2.5 rounded-full items-center gap-2 shadow-2xl">
+        <i data-lucide="info" class="w-4 h-4 text-lime-400"></i>
+        <span id="toast-message" class="text-xs font-medium text-white">提示訊息</span>
+    </div>
+
+    <!-- ==================== 5. 抵達感謝搭乘全螢幕動畫 ==================== -->
+    <section id="screen-arrival" class="screen h-full w-full flex-col items-center justify-center relative p-6 sm:p-10 overflow-hidden select-none">
+        <div id="arrival-bg" class="absolute inset-0 bg-cover bg-center arrival-bg-anim"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#060e05]/85 via-[#0b1909]/70 to-[#050a04]/95"></div>
+        <!-- 柔和酪梨綠環境光暈 -->
+        <div class="absolute w-[520px] h-[520px] rounded-full bg-lime-500/15 blur-[120px] pointer-events-none arrival-glow"></div>
+
+        <div class="relative z-10 w-full max-w-2xl text-center flex flex-col items-center space-y-6">
+            <!-- 頂部 AVOCADO Logo 與抵達徽章 -->
+            <div class="arrival-stagger-1 flex flex-col items-center gap-4">
+                <svg viewBox="0 0 380 56" class="h-7 sm:h-8 w-auto text-white/90" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 46 L26 10 L40 46" />
+                    <path d="M62 10 L76 46 L90 10" />
+                    <ellipse cx="130" cy="28" rx="18" ry="18" />
+                    <path d="M194 14 A18 18 0 1 0 194 42" />
+                    <path d="M214 46 L228 10 L242 46" />
+                    <path d="M266 10 L278 10 A18 18 0 0 1 278 46 L266 46 Z" />
+                    <ellipse cx="332" cy="28" rx="18" ry="18" />
+                </svg>
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime-500/20 border border-lime-400/40 text-lime-300 text-xs font-semibold tracking-widest uppercase">
+                    <i data-lucide="plane-landing" class="w-4 h-4"></i>
+                    <span>ARRIVED · 已平安抵達</span>
+                </div>
+            </div>
+
+            <!-- 主視覺文字 -->
+            <div class="arrival-stagger-2 space-y-2">
+                <p id="arrival-city-en" class="text-xs sm:text-sm tracking-[0.35em] text-lime-300/90 uppercase font-medium">WELCOME TO TOKYO</p>
+                <h1 class="text-4xl sm:text-6xl font-bold text-white tracking-tight drop-shadow-[0_6px_30px_rgba(132,204,22,0.25)]">
+                    感謝您搭乘酪梨航空
+                </h1>
+                <p id="arrival-subtitle" class="text-sm sm:text-base text-white/75 pt-1 leading-relaxed">
+                    我們已平安抵達東京 (NRT)。祝您有段愉快的旅程，期待與您再次於雲端相會。
+                </p>
+            </div>
+
+            <!-- 航程摘要玻璃卡片 -->
+            <div class="arrival-stagger-3 w-full glass rounded-3xl p-5 sm:p-6 border border-white/15 grid grid-cols-3 gap-4 text-center shadow-2xl">
+                <div>
+                    <div class="text-[10px] sm:text-xs text-white/50 uppercase tracking-wider">本次航線</div>
+                    <div id="arrival-route" class="text-sm sm:text-lg font-bold text-white mt-1 font-mono">TPE → NRT</div>
+                </div>
+                <div class="border-x border-white/10">
+                    <div class="text-[10px] sm:text-xs text-white/50 uppercase tracking-wider">總飛行距離</div>
+                    <div id="arrival-dist" class="text-sm sm:text-lg font-bold text-lime-400 mt-1 font-mono">2,140 km</div>
+                </div>
+                <div>
+                    <div class="text-[10px] sm:text-xs text-white/50 uppercase tracking-wider">飛行時間</div>
+                    <div id="arrival-time" class="text-sm sm:text-lg font-bold text-white mt-1 font-mono">2h 25m</div>
+                </div>
+            </div>
+
+            <!-- 操作按鈕 -->
+            <div class="arrival-stagger-4 flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button onclick="goToScreen('screen-setup')" class="bg-lime-600 hover:bg-lime-500 text-white font-semibold px-7 py-3 rounded-2xl text-sm flex items-center gap-2 transition shadow-xl shadow-lime-900/50">
+                    <i data-lucide="plane-takeoff" class="w-4 h-4"></i>
+                    <span>開啟新航線</span>
+                </button>
+                <button onclick="goToScreen('screen-app')" class="bg-white/10 hover:bg-white/20 text-white font-medium px-6 py-3 rounded-2xl text-sm border border-white/15 transition">
+                    返回娛樂系統
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // ==================== 基礎資料與狀態 ====================
+        const AIRPORTS = {
+            TPE: { name: '台北', lat: 25.0797, lng: 121.2342, img: 'https://images.unsplash.com/photo-1508248467877-aec1b08de376?auto=format&fit=crop&w=1600&q=80' },
+            NRT: { name: '東京', lat: 35.7720, lng: 140.3929, img: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1600&q=80' },
+            ICN: { name: '首爾', lat: 37.4602, lng: 126.4407, img: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1600&q=80' },
+            SIN: { name: '新加坡', lat: 1.3644, lng: 103.9915, img: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1600&q=80' },
+            LHR: { name: '倫敦', lat: 51.4700, lng: -0.4543, img: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1600&q=80' },
+            JFK: { name: '紐約', lat: 40.6413, lng: -73.7781, img: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1600&q=80' },
+            SFO: { name: '舊金山', lat: 37.6213, lng: -122.3790, img: 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1600&q=80' },
+            SYD: { name: '雪梨', lat: -33.9399, lng: 151.1753, img: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1600&q=80' }
+        };
+
+        const MOVIES = [
+            { title: '星際效應', en: 'Interstellar (2014)', rating: '8.7', age: 'PG-13', duration: '169 分鐘', cat: '科幻冒險', desc: '當地球面臨糧食危機，一組太空人穿越蟲洞尋找人類的新家園。', img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80' },
+            { title: '全面啟動', en: 'Inception (2010)', rating: '8.8', age: 'PG-13', duration: '148 分鐘', cat: '科幻冒險', desc: '專業竊賊潛入目標的夢境深處，執行不可能的「植念」任務。', img: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=600&q=80' },
+            { title: '沙丘：第二部', en: 'Dune: Part Two (2024)', rating: '8.5', age: 'PG-13', duration: '166 分鐘', cat: '院線強片', desc: '保羅亞崔迪與弗瑞曼人結盟，踏上對抗哈肯能家族的復仇之路。', img: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80' },
+            { title: '奧本海默', en: 'Oppenheimer (2023)', rating: '8.3', age: 'R', duration: '180 分鐘', cat: '劇情經典', desc: '美國理論物理學家羅伯特·奧本海默領導曼哈頓計畫的傳奇故事。', img: 'https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=600&q=80' },
+            { title: '捍衛戰士：獨行俠', en: 'Top Gun: Maverick (2022)', rating: '8.2', age: 'PG-13', duration: '130 分鐘', cat: '院線強片', desc: '服役超過三十年的頂尖飛官重返海軍航空學校，訓練新一代菁英。', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=80' },
+            { title: '神隱少女', en: 'Spirited Away (2001)', rating: '8.6', age: 'PG', duration: '125 分鐘', cat: '動畫奇幻', desc: '十歲女孩千尋誤入神靈世界，為了拯救父母展開勇氣之旅。', img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80' },
+            { title: '你的名字。', en: 'Your Name (2016)', rating: '8.4', age: 'PG', duration: '106 分鐘', cat: '動畫奇幻', desc: '素未謀面的東京少年與鄉村少女，在夢中互換靈魂並追尋彼此。', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' },
+            { title: '樂來越愛你', en: 'La La Land (2016)', rating: '8.0', age: 'PG-13', duration: '128 分鐘', cat: '劇情經典', desc: '爵士樂手與懷抱演員夢的女孩在洛杉磯相遇、相愛並追逐夢想。', img: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80' },
+            { title: '寄生上流', en: 'Parasite (2019)', rating: '8.5', age: 'R', duration: '132 分鐘', cat: '華語與亞洲', desc: '兩個社會階層截然不同的家庭，因一場意外交織出黑色幽默悲劇。', img: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80' },
+            { title: '絕地救援', en: 'The Martian (2015)', rating: '8.0', age: 'PG-13', duration: '144 分鐘', cat: '科幻冒險', desc: '受困火星的植物學家憑藉科學與幽默感，展開驚人的求生之路。', img: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=600&q=80' },
+            { title: '銀翼殺手 2049', en: 'Blade Runner 2049 (2017)', rating: '8.0', age: 'R', duration: '164 分鐘', cat: '科幻冒險', desc: '一名新一代複製人警探揭開隱藏已久、足以動搖社會的祕密。', img: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=600&q=80' },
+            { title: '媽的多重宇宙', en: 'Everything Everywhere All at Once (2022)', rating: '7.8', age: 'R', duration: '139 分鐘', cat: '院線強片', desc: '平凡的洗衣店老闆娘捲入多重宇宙危機，必須學會掌控無限可能。', img: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80' },
+            { title: '蜘蛛人：穿越新宇宙', en: 'Spider-Man: Across the Spider-Verse (2023)', rating: '8.6', age: 'PG', duration: '140 分鐘', cat: '動畫奇幻', desc: '邁爾斯再度穿越多重宇宙，與眾多蜘蛛人並肩面對前所未有的威脅。', img: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80' },
+            { title: '腦筋急轉彎 2', en: 'Inside Out 2 (2024)', rating: '7.7', age: 'PG', duration: '96 分鐘', cat: '動畫奇幻', desc: '萊莉步入青春期，大腦總部迎來了「阿焦」等全新情緒夥伴。', img: 'https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&fit=crop&w=600&q=80' },
+            { title: '鈴芽之旅', en: 'Suzume (2022)', rating: '7.6', age: 'PG', duration: '122 分鐘', cat: '動畫奇幻', desc: '少女鈴芽踏上關閉災難之門的奇幻公路旅程，與過去和解。', img: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80' },
+            { title: '白日夢冒險王', en: 'The Secret Life of Walter Mitty (2013)', rating: '7.3', age: 'PG', duration: '114 分鐘', cat: '劇情經典', desc: '愛作白日夢的雜誌社暗房經理，為尋找遺失的底片展開真實冒險。', img: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80' },
+            { title: '心靈捕手', en: 'Good Will Hunting (1997)', rating: '8.3', age: 'R', duration: '126 分鐘', cat: '劇情經典', desc: '一名天才清潔工在心理教授的引導下，走出過往陰影擁抱人生。', img: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=600&q=80' },
+            { title: '刺激 1995', en: 'The Shawshank Redemption (1994)', rating: '9.3', age: 'R', duration: '142 分鐘', cat: '劇情經典', desc: '銀行家安迪在鯊堡監獄中以希望與智慧，寫下最動人的自由篇章。', img: 'https://images.unsplash.com/photo-1505506874110-6a7a69069a08?auto=format&fit=crop&w=600&q=80' },
+            { title: '臥虎藏龍', en: 'Crouching Tiger, Hidden Dragon (2000)', rating: '7.9', age: 'PG-13', duration: '120 分鐘', cat: '華語與亞洲', desc: '竹林劍影之間，江湖兒女的恩怨情仇與武俠美學巔峰。', img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80' },
+            { title: '重慶森林', en: 'Chungking Express (1994)', rating: '8.0', age: 'PG-13', duration: '102 分鐘', cat: '華語與亞洲', desc: '王家衛經典之作，捕捉香港都市裡兩段迷人又疏離的愛情邂逅。', img: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=600&q=80' },
+            { title: '關於我和鬼變成家人的那件事', en: 'Marry My Dead Body (2023)', rating: '7.4', age: 'PG-13', duration: '130 分鐘', cat: '華語與亞洲', desc: '熱血警察誤撿紅包，與鬼魂展開笑淚交織的破案與和解之旅。', img: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80' },
+            { title: '玩命關頭：長空飛車', en: 'F1 & Fast Horizon (2025)', rating: '7.9', age: 'PG-13', duration: '138 分鐘', cat: '院線強片', desc: '速度與引擎的極致對決，橫跨沙漠與海岸線的飆速大片。', img: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=600&q=80' },
+            { title: '神鬼認證', en: 'The Bourne Identity (2002)', rating: '7.9', age: 'PG-13', duration: '119 分鐘', cat: '院線強片', desc: '失憶男子在歐洲街頭甦醒，為了找回真實身分展開驚險逃亡。', img: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=600&q=80' },
+            { title: '海街日記', en: 'Our Little Sister (2015)', rating: '7.5', age: 'PG', duration: '128 分鐘', cat: '華語與亞洲', desc: '鎌倉海邊的三姊妹迎來同父異母的妹妹，在四季更迭中療癒彼此。', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' }
+        ];
+
+        const MUSIC = [
+            { title: '雲端輕爵士 Cloud Jazz', artist: 'Avocado Lounge', dur: '48 min', img: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80' },
+            { title: '東京夜雨 Lo-Fi', artist: 'Shibuya Beats', dur: '62 min', img: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=400&q=80' },
+            { title: '高空舒眠白噪音', artist: 'Skyline Sleep', dur: '120 min', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80' }
+        ];
+
+        const SHOWS = [
+            { title: '飛翔的視角：世界機場解密', cat: '旅遊紀實', ep: '第 1 季 · 共 6 集', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=80' },
+            { title: '主廚的深夜餐桌', cat: '美食探索', ep: '第 2 季 · 共 8 集', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80' },
+            { title: '極光與冰島公路之旅', cat: '自然人文', ep: '特別篇 · 55 分鐘', img: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80' },
+            { title: '京都四季茶屋物語', cat: '自然人文', ep: '第 1 季 · 共 5 集', img: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80' },
+            { title: '藍色星球：深海奇觀', cat: '自然人文', ep: '第 2 季 · 共 7 集', img: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=600&q=80' },
+            { title: '街頭小吃：亞洲巡禮', cat: '美食探索', ep: '第 1 季 · 共 9 集', img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80' },
+            { title: '雲端急診室：飛行醫師', cat: '懸疑戲劇', ep: '第 1 季 · 共 10 集', img: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=600&q=80' },
+            { title: '東京午夜食堂', cat: '美食探索', ep: '第 3 季 · 共 10 集', img: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=600&q=80' },
+            { title: '建築巡禮：未來城市', cat: '旅遊紀實', ep: '第 1 季 · 共 4 集', img: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80' },
+            { title: '極速方程式：幕後直擊', cat: '實境綜藝', ep: '第 6 季 · 共 10 集', img: 'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80' },
+            { title: '北歐極簡生活提案', cat: '旅遊紀實', ep: '第 1 季 · 共 6 集', img: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80' },
+            { title: '星夜露營與手作料理', cat: '實境綜藝', ep: '第 2 季 · 共 8 集', img: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80' }
+        ];
+
+        const DUTYFREE = [
+            { name: 'AVOCADO 聯名旅行頸枕', desc: '記憶棉材質，酪梨綠親膚布套。', price: 'USD $38', img: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=600&q=80' },
+            { name: '森林晨露淡香水 50ml', desc: '機上限定款，清新佛手柑與雪松木質調。', price: 'USD $72', img: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=600&q=80' },
+            { name: '主動降噪藍牙耳罩式耳機', desc: '長途飛行必備，續航力長達 40 小時。', price: 'USD $199', img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80' }
+        ];
+
+        const DINING = [
+            { name: '酪梨炙燒鮭魚溫沙拉碗', tag: '商務艙主餐', desc: '嚴選挪威鮭魚、熟成酪梨與有機黎麥，佐柚子油醋醬。', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80' },
+            { name: '慢燉松露和牛漢堡排', tag: '招牌精選', desc: '搭配奶油馬鈴薯泥、季節時蔬與紅酒松露醬汁。', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80' },
+            { name: '熟成酪梨鮮蝦早午餐吐司', tag: '輕食推薦', desc: '酸種麵包抹上新鮮酪梨泥，鋪上炙烤大蝦與水波蛋。', img: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=600&q=80' },
+            { name: '抹茶白巧克力慕斯蛋糕', tag: '機上甜點', desc: '使用宇治抹茶與北海道鮮奶油手工製作。', img: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=600&q=80' }
+        ];
+
+        let originCode = 'TPE';
+        let destCode = 'NRT';
+        let currentMovieCat = '全部';
+        let cartCount = 0;
+        let isMusicPlaying = false;
+        let flightMap = null;
+        let planeMarker = null;
+        let traveledLine = null;
+        let remainingLine = null;
+        let flightProgress = 0;
+        let flightTimer = null;
+        let flightStartTime = null;
+        let initialProgress = 0;
+        const CRUISE_SPEED_KMH = 885;
+
+        function calcBearingDeg(a, b) {
+            const toRad = d => d * Math.PI / 180;
+            const dLng = toRad(b.lng - a.lng);
+            const y = Math.sin(dLng) * Math.cos(toRad(b.lat));
+            const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
+                      Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(dLng);
+            return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+        }
+
+        function calcDistanceKm(a, b) {
+            const R = 6371;
+            const dLat = (b.lat - a.lat) * Math.PI / 180;
+            const dLng = (b.lng - a.lng) * Math.PI / 180;
+            const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
+        }
+
+        function formatDuration(hours) {
+            const h = Math.floor(hours);
+            const m = Math.round((hours - h) * 60);
+            return `${h}h ${m}m`;
+        }
+
+        function goToScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+            const header = document.getElementById('global-header');
+            if (screenId === 'screen-app') {
+                header.classList.remove('hidden');
+                header.classList.add('flex');
+                showSection('home');
+            } else {
+                header.classList.add('hidden');
+                header.classList.remove('flex');
+            }
+            lucide.createIcons();
+        }
+
+        function previewRouteImage() {
+            const dest = document.getElementById('select-dest').value;
+            const bg = document.getElementById('setup-bg');
+            if (bg && AIRPORTS[dest]) {
+                bg.style.backgroundImage = `url('${AIRPORTS[dest].img}')`;
+            }
+        }
+
+        function confirmFlightSetup() {
+            const o = document.getElementById('select-origin').value;
+            const d = document.getElementById('select-dest').value;
+            const err = document.getElementById('route-error');
+            if (o === d) {
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+            originCode = o;
+            destCode = d;
+            flightProgress = 0;
+            initialProgress = 0;
+            const orig = AIRPORTS[o];
+            const dest = AIRPORTS[d];
+            const dist = calcDistanceKm(orig, dest);
+            const hours = dist / 885;
+
+            document.getElementById('welcome-bg').style.backgroundImage = `url('${dest.img}')`;
+            document.getElementById('welcome-route-code').textContent = `${o} → ${d}`;
+            document.getElementById('welcome-title').textContent = `歡迎飛往${dest.name}`;
+            document.getElementById('welcome-duration').textContent = `預估飛行 ${formatDuration(hours)}`;
+            document.getElementById('welcome-distance').textContent = `${dist.toLocaleString()} km`;
+
+            document.getElementById('header-route').textContent = `${o} → ${d}`;
+            document.getElementById('header-orig-code').textContent = o;
+            document.getElementById('header-dest-code').textContent = d;
+            document.getElementById('home-hero').style.backgroundImage = `url('${dest.img}')`;
+            document.getElementById('home-hero-title').textContent = `${orig.name} → ${dest.name}`;
+            document.getElementById('home-hero-sub').textContent = `距離目的地還有 ${Math.round(dist * (1 - flightProgress)).toLocaleString()} km · 總航程 ${dist.toLocaleString()} km`;
+            document.getElementById('map-route-title').textContent = `${o} → ${d}`;
+
+            startFlightSimulation();
+            goToScreen('screen-welcome');
+        }
+
+        function setLanguage(lang) {
+            const labels = { zh: '繁中', en: 'EN', ja: '日本語' };
+            document.getElementById('current-lang-label').textContent = labels[lang] || '繁中';
+            goToScreen('screen-app');
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+            const el = document.getElementById(`section-${sectionId}`);
+            if (el) el.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.nav === sectionId;
+                btn.classList.toggle('bg-lime-600/25', active);
+                btn.classList.toggle('text-lime-400', active);
+                btn.classList.toggle('border', active);
+                btn.classList.toggle('border-lime-500/40', active);
+            });
+
+            if (sectionId === 'map') {
+                setTimeout(initFlightMap, 120);
+            }
+            lucide.createIcons();
+        }
+
+        function initFlightMap() {
+            const orig = AIRPORTS[originCode];
+            const dest = AIRPORTS[destCode];
+            const container = document.getElementById('flight-map');
+            if (!container || typeof L === 'undefined') return;
+            if (flightMap) {
+                flightMap.remove();
+                flightMap = null;
+            }
+            flightMap = L.map('flight-map', { zoomControl: false }).setView([(orig.lat + dest.lat) / 2, (orig.lng + dest.lng) / 2], 4);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 18,
+                attribution: 'Tiles &copy; Esri'
+            }).addTo(flightMap);
+            const curLat = orig.lat + (dest.lat - orig.lat) * flightProgress;
+            const curLng = orig.lng + (dest.lng - orig.lng) * flightProgress;
+            // 飛過的路徑：亮綠色實線
+            traveledLine = L.polyline([[orig.lat, orig.lng], [curLat, curLng]], { color: '#a3e635', weight: 3.5 }).addTo(flightMap);
+            // 未飛過的路徑：半透明虛線
+            remainingLine = L.polyline([[curLat, curLng], [dest.lat, dest.lng]], { color: '#84cc16', weight: 2.5, opacity: 0.6, dashArray: '6, 8' }).addTo(flightMap);
+            L.circleMarker([orig.lat, orig.lng], { radius: 6, color: '#bef264', fillColor: '#65a30d', fillOpacity: 1 }).addTo(flightMap);
+            L.circleMarker([dest.lat, dest.lng], { radius: 6, color: '#bef264', fillColor: '#84cc16', fillOpacity: 1 }).addTo(flightMap);
+            planeMarker = L.marker([curLat, curLng], {
+                icon: L.divIcon({
+                    html: `<div class="plane-marker text-lime-400" style="transform: rotate(${calcBearingDeg(orig, dest)}deg);"><svg viewBox="0 0 24 24" class="w-6 h-6 fill-lime-400"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>`,
+                    className: '',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                })
+            }).addTo(flightMap);
+            updateFlightUI();
+            flightMap.fitBounds([[orig.lat, orig.lng], [dest.lat, dest.lng]], { padding: [50, 50] });
+            setTimeout(() => { if (flightMap) flightMap.invalidateSize(); }, 200);
+        }
+
+        function startFlightSimulation() {
+            if (flightTimer) clearInterval(flightTimer);
+            flightStartTime = Date.now();
+            initialProgress = flightProgress;
+            updateFlightUI();
+            flightTimer = setInterval(() => {
+                const dist = calcDistanceKm(AIRPORTS[originCode], AIRPORTS[destCode]);
+                const elapsedSec = (Date.now() - flightStartTime) / 1000;
+                const traveledKm = elapsedSec * (CRUISE_SPEED_KMH / 3600);
+                flightProgress = Math.min(1, initialProgress + (traveledKm / dist));
+                updateFlightUI();
+                if (flightProgress >= 1) {
+                    clearInterval(flightTimer);
+                    flightTimer = null;
+                    triggerArrivalScreen();
+                }
+            }, 1000);
+        }
+
+        function triggerArrivalScreen() {
+            if (flightTimer) {
+                clearInterval(flightTimer);
+                flightTimer = null;
+            }
+            const orig = AIRPORTS[originCode];
+            const dest = AIRPORTS[destCode];
+            const dist = calcDistanceKm(orig, dest);
+            const hours = dist / CRUISE_SPEED_KMH;
+
+            const bgEl = document.getElementById('arrival-bg');
+            if (bgEl) {
+                bgEl.style.backgroundImage = `url('${dest.img}')`;
+                bgEl.classList.remove('arrival-bg-anim');
+                void bgEl.offsetWidth;
+                bgEl.classList.add('arrival-bg-anim');
+            }
+            const cityEn = document.getElementById('arrival-city-en');
+            if (cityEn) cityEn.textContent = `WELCOME TO ${destCode}`;
+            const sub = document.getElementById('arrival-subtitle');
+            if (sub) sub.textContent = `我們已平安抵達${dest.name} (${destCode})。祝您有段愉快的旅程，期待與您再次於雲端相會。`;
+            const routeEl = document.getElementById('arrival-route');
+            if (routeEl) routeEl.textContent = `${originCode} → ${destCode}`;
+            const distEl = document.getElementById('arrival-dist');
+            if (distEl) distEl.textContent = `${dist.toLocaleString()} km`;
+            const timeEl = document.getElementById('arrival-time');
+            if (timeEl) timeEl.textContent = formatDuration(hours);
+
+            closeModals();
+            playCabinChime();
+            goToScreen('screen-arrival');
+        }
+
+        function updateFlightUI() {
+            const orig = AIRPORTS[originCode];
+            const dest = AIRPORTS[destCode];
+            const dist = calcDistanceKm(orig, dest);
+            const remainKm = Math.max(0, dist * (1 - flightProgress));
+            const remainKmRound = Math.round(remainKm);
+            const pct = (flightProgress * 100).toFixed(1);
+            const etaText = formatDuration(remainKm / CRUISE_SPEED_KMH);
+
+            document.getElementById('header-progress-bar').style.width = `${pct}%`;
+            document.getElementById('header-progress-plane').style.left = `${pct}%`;
+            document.getElementById('header-eta').textContent = etaText;
+            document.getElementById('home-progress-text').textContent = `${Math.round(flightProgress * 100)}%`;
+            document.getElementById('home-progress-bar').style.width = `${pct}%`;
+            const homeSub = document.getElementById('home-hero-sub');
+            if (homeSub) {
+                homeSub.textContent = `距離目的地還有 ${remainKmRound.toLocaleString()} km · 總航程 ${dist.toLocaleString()} km`;
+            }
+            document.getElementById('map-progress-text').textContent = `${Math.round(flightProgress * 100)}%`;
+            document.getElementById('map-progress-bar').style.width = `${pct}%`;
+            document.getElementById('map-remaining-dist').textContent = `剩餘 ${remainKmRound.toLocaleString()} km`;
+
+            const lat = orig.lat + (dest.lat - orig.lat) * flightProgress;
+            const lng = orig.lng + (dest.lng - orig.lng) * flightProgress;
+            document.getElementById('map-coords').textContent = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}°${lng >= 0 ? 'E' : 'W'}`;
+            if (planeMarker) planeMarker.setLatLng([lat, lng]);
+            if (traveledLine) traveledLine.setLatLngs([[orig.lat, orig.lng], [lat, lng]]);
+            if (remainingLine) remainingLine.setLatLngs([[lat, lng], [dest.lat, dest.lng]]);
+        }
+
+        function renderMovieSection() {
+            const cats = ['全部', '院線強片', '科幻冒險', '動畫奇幻', '劇情經典', '華語與亞洲'];
+            document.getElementById('movie-categories').innerHTML = cats.map(c => `
+                <button onclick="filterMovies('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition ${currentMovieCat === c ? 'bg-lime-600 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'}">${c}</button>
+            `).join('');
+
+            const filtered = currentMovieCat === '全部' ? MOVIES : MOVIES.filter(m => m.cat === currentMovieCat);
+            document.getElementById('movies-grid').innerHTML = filtered.map(m => {
+                const idx = MOVIES.indexOf(m);
+                return `
+                    <div onclick="openMovieModal(${idx})" class="glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group">
+                        <div class="h-44 bg-cover bg-center relative" style="background-image:url('${m.img}')">
+                            <span class="absolute top-2 right-2 text-[10px] bg-black/70 text-amber-300 font-bold px-2 py-0.5 rounded-full">★ ${m.rating}</span>
+                        </div>
+                        <div class="p-3">
+                            <h3 class="font-bold text-xs truncate group-hover:text-lime-400 transition">${m.title}</h3>
+                            <p class="text-[10px] text-white/50 truncate mt-0.5">${m.cat} · ${m.duration}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterMovies(cat) {
+            currentMovieCat = cat;
+            renderMovieSection();
+        }
+
+        function openMovieModal(idx) {
+            const m = MOVIES[idx];
+            if (!m) return;
+            document.getElementById('movie-modal-banner').style.backgroundImage = `url('${m.img}')`;
+            document.getElementById('movie-modal-title').textContent = m.title;
+            document.getElementById('movie-modal-en').textContent = m.en;
+            document.getElementById('movie-modal-rating').textContent = `IMDb ${m.rating}`;
+            document.getElementById('movie-modal-age').textContent = m.age;
+            document.getElementById('movie-modal-duration').textContent = m.duration;
+            document.getElementById('movie-modal-cat').textContent = m.cat;
+            document.getElementById('movie-modal-desc').textContent = m.desc;
+
+            // 連動 YouTube 搜尋該電影官方預告片（改為系統內嵌，不跳離分頁）
+            currentMovieTitle = `${m.title} ${m.en.split(' (')[0]}`;
+
+            // 重置錯誤提示與播放按鈕
+            const alertEl = document.getElementById('movie-unavailable-alert');
+            alertEl.classList.add('hidden');
+            alertEl.classList.remove('flex');
+            const playBtn = document.getElementById('movie-play-btn');
+            playBtn.disabled = false;
+            playBtn.classList.remove('opacity-60');
+            playBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>立即播放</span>`;
+
+            const modal = document.getElementById('modal-movie');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeMovieModal() {
+            const modal = document.getElementById('modal-movie');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let currentMovieTitle = '';
+
+        function extractYouTubeId(input) {
+            if (!input) return null;
+            const trimmed = input.trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+            const match = trimmed.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+            return match ? match[1] : null;
+        }
+
+        function playEmbeddedYouTube(videoId, label) {
+            const iframe = document.getElementById('yt-main-iframe');
+            const fallback = document.getElementById('yt-fallback-video');
+            const btn = document.getElementById('demo-video-btn');
+            if (fallback) {
+                fallback.pause();
+                fallback.classList.add('hidden');
+            }
+            if (iframe) {
+                iframe.classList.remove('hidden');
+                iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+                if (label) showToast(`正在系統內播放：${label}`);
+            }
+            if (btn) btn.textContent = '改用內建 AVOCADO 飛機影片測試播放';
+        }
+
+        function toggleDemoVideo() {
+            const iframe = document.getElementById('yt-main-iframe');
+            const fallback = document.getElementById('yt-fallback-video');
+            const btn = document.getElementById('demo-video-btn');
+            if (!iframe || !fallback) return;
+            const showingDemo = !fallback.classList.contains('hidden');
+            if (showingDemo) {
+                fallback.pause();
+                fallback.classList.add('hidden');
+                iframe.classList.remove('hidden');
+                btn.textContent = '改用內建 AVOCADO 飛機影片測試播放';
+            } else {
+                iframe.classList.add('hidden');
+                fallback.classList.remove('hidden');
+                fallback.play().catch(() => {
+                    showToast('預覽環境找不到本機 avocado_plane.mp4，請點擊「選擇本機影片」載入');
+                });
+                btn.textContent = '切回 YouTube 內嵌播放器';
+            }
+        }
+
+        function playLocalVideoFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const iframe = document.getElementById('yt-main-iframe');
+            const fallback = document.getElementById('yt-fallback-video');
+            const btn = document.getElementById('demo-video-btn');
+            const url = URL.createObjectURL(file);
+            if (iframe) iframe.classList.add('hidden');
+            if (fallback) {
+                fallback.src = url;
+                fallback.classList.remove('hidden');
+                fallback.play().catch(() => {});
+            }
+            if (btn) btn.textContent = '切回 YouTube 內嵌播放器';
+            showToast(`正在播放本機影片：${file.name}`);
+        }
+
+        function loadCustomYouTube() {
+            const input = document.getElementById('yt-url-input');
+            const vid = extractYouTubeId(input ? input.value : '');
+            if (!vid) {
+                showToast('請輸入有效的 YouTube 網址或 11 碼影片 ID');
+                return;
+            }
+            playEmbeddedYouTube(vid, '自訂 YouTube 影片');
+        }
+
+        function openMovieTrailerEmbed() {
+            const MOVIE_TRAILERS = {
+                '星際效應': 'zSWdZVtXT7E',
+                '全面啟動': 'YoHD9XEInc0',
+                '沙丘：第二部': 'Way9Dexny3w',
+                '奧本海默': 'uYPbbksJxIg',
+                '捍衛戰士：獨行俠': 'giXco2jaZ_4',
+                '神隱少女': 'ByXuk9QqQkk',
+                '你的名字。': 'xU47nhruN-Q',
+                '樂來越愛你': '0pdqf4P9MB8',
+                '寄生上流': '5xH0HfJHsaY'
+            };
+            const titleKey = currentMovieTitle.split(' ')[0];
+            const vid = MOVIE_TRAILERS[titleKey] || 'zSWdZVtXT7E';
+            closeMovieModal();
+            showSection('youtube');
+            playEmbeddedYouTube(vid, `${titleKey} 預告片`);
+        }
+
+        function attemptPlayMovie() {
+            const playBtn = document.getElementById('movie-play-btn');
+            playBtn.disabled = true;
+            playBtn.classList.add('opacity-60');
+            playBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>正在連線至機上伺服器...</span>`;
+            lucide.createIcons();
+
+            setTimeout(() => {
+                const alertEl = document.getElementById('movie-unavailable-alert');
+                alertEl.classList.remove('hidden');
+                alertEl.classList.add('flex');
+                playBtn.innerHTML = `<i data-lucide="ban" class="w-4 h-4"></i><span>暫時無法播放</span>`;
+                lucide.createIcons();
+                showToast('電影暫時無法播放');
+            }, 900);
+        }
+
+        function renderContentCards() {
+            renderMovieSection();
+
+            document.getElementById('music-grid').innerHTML = MUSIC.map(m => `
+                <div onclick="playMusic('${m.title}')" class="glass-card rounded-2xl p-3 flex items-center gap-4 cursor-pointer">
+                    <div class="w-16 h-16 rounded-xl bg-cover bg-center shrink-0" style="background-image:url('${m.img}')"></div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-bold text-sm truncate">${m.title}</h3>
+                        <p class="text-xs text-white/60 truncate">${m.artist}</p>
+                        <p class="text-[11px] text-lime-400 mt-1">${m.dur}</p>
+                    </div>
+                    <i data-lucide="play-circle" class="w-7 h-7 text-white/70 hover:text-lime-400 shrink-0"></i>
+                </div>
+            `).join('');
+
+            document.getElementById('shows-grid').innerHTML = SHOWS.map(s => `
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer" onclick="showToast('正在載入節目：${s.title}')">
+                    <div class="h-40 bg-cover bg-center" style="background-image:url('${s.img}')"></div>
+                    <div class="p-4">
+                        <span class="text-[10px] text-lime-400 font-semibold">${s.cat}</span>
+                        <h3 class="font-bold text-sm mt-0.5">${s.title}</h3>
+                        <p class="text-xs text-white/50 mt-1">${s.ep}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('dutyfree-grid').innerHTML = DUTYFREE.map(d => `
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                    <div class="h-44 bg-cover bg-center" style="background-image:url('${d.img}')"></div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-sm">${d.name}</h3>
+                            <p class="text-xs text-white/60 mt-1">${d.desc}</p>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between">
+                            <span class="font-bold text-lime-400 text-sm">${d.price}</span>
+                            <button onclick="addToCart('${d.name}')" class="text-xs bg-lime-600 hover:bg-lime-500 text-white px-3 py-1.5 rounded-lg transition">加入購物車</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('dining-grid').innerHTML = DINING.map(d => `
+                <div class="glass-card rounded-2xl overflow-hidden flex flex-col sm:flex-row">
+                    <div class="h-44 sm:h-auto sm:w-48 bg-cover bg-center shrink-0" style="background-image:url('${d.img}')"></div>
+                    <div class="p-5 flex flex-col justify-between">
+                        <div>
+                            <span class="text-[10px] bg-lime-500/20 text-lime-300 px-2 py-0.5 rounded-full font-semibold">${d.tag}</span>
+                            <h3 class="font-bold text-base mt-2">${d.name}</h3>
+                            <p class="text-xs text-white/65 mt-1.5 leading-relaxed">${d.desc}</p>
+                        </div>
+                        <button onclick="showToast('已預約餐點：${d.name}')" class="mt-4 w-fit text-xs bg-white/10 hover:bg-lime-600 text-white px-4 py-2 rounded-xl transition">預約此餐點</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function playMusic(title) {
+            isMusicPlaying = true;
+            document.getElementById('music-now-playing').classList.remove('hidden');
+            document.getElementById('music-now-playing').classList.add('flex');
+            document.getElementById('music-track-name').textContent = title;
+
+            document.getElementById('mini-player').classList.remove('hidden');
+            document.getElementById('mini-player').classList.add('flex');
+            document.getElementById('mini-player-title').textContent = title;
+            document.getElementById('mini-player-icon').setAttribute('data-lucide', 'pause');
+            document.getElementById('mini-player-disc').classList.add('animate-spin');
+            lucide.createIcons();
+            showToast(`正在播放：${title}`);
+        }
+
+        function toggleMiniPlayer() {
+            isMusicPlaying = !isMusicPlaying;
+            const icon = document.getElementById('mini-player-icon');
+            const disc = document.getElementById('mini-player-disc');
+            if (isMusicPlaying) {
+                icon.setAttribute('data-lucide', 'pause');
+                disc.classList.add('animate-spin');
+            } else {
+                icon.setAttribute('data-lucide', 'play');
+                disc.classList.remove('animate-spin');
+            }
+            lucide.createIcons();
+        }
+
+        function closeMiniPlayer() {
+            isMusicPlaying = false;
+            document.getElementById('mini-player').classList.add('hidden');
+            document.getElementById('mini-player').classList.remove('flex');
+            document.getElementById('music-now-playing').classList.add('hidden');
+            document.getElementById('music-now-playing').classList.remove('flex');
+        }
+
+        function addToCart(itemName) {
+            cartCount++;
+            document.getElementById('cart-count').textContent = cartCount;
+            showToast(`已加入購物車：${itemName}`);
+        }
+
+        function playCabinChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const playTone = (freq, start, dur) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+                    gain.gain.setValueAtTime(0.001, ctx.currentTime + start);
+                    gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + start + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + start);
+                    osc.stop(ctx.currentTime + start + dur);
+                };
+                playTone(587.33, 0, 0.55);   // D5
+                playTone(440.00, 0.42, 0.85); // A4
+            } catch (e) {
+                // 忽略瀏覽器音訊限制錯誤
+            }
+        }
+
+        // ==================== 動態安全示範影片引擎 (AVOCADO Air × Jellycat 聯名版) ====================
+        const JELLYCAT_AVO = `
+            <g>
+                <!-- 可愛小腳 -->
+                <path d="M-12 36 L-12 52 Q-12 56 -18 56" fill="none" stroke="#854d0e" stroke-width="5" stroke-linecap="round"/>
+                <path d="M12 36 L12 52 Q12 56 18 56" fill="none" stroke="#854d0e" stroke-width="5" stroke-linecap="round"/>
+                <!-- 外層毛絨絨酪梨皮 -->
+                <path d="M0 -42 C24 -42 36 -10 34 18 C32 38 18 46 0 46 C-18 46 -32 38 -34 18 C-36 -10 -24 -42 0 -42 Z" fill="#4d7c0f" stroke="#365314" stroke-width="2.5"/>
+                <!-- 內部嫩綠果肉 -->
+                <path d="M0 -34 C19 -34 28 -6 27 16 C25 32 14 38 0 38 C-14 38 -25 32 -27 16 C-28 -6 -19 -34 0 -34 Z" fill="#bef264"/>
+                <!-- 經典棕色圓潤果核 -->
+                <ellipse cx="0" cy="18" rx="14" ry="15" fill="#92400e"/>
+                <ellipse cx="-4" cy="13" rx="4" ry="3" fill="#b45309" opacity="0.6"/>
+                <!-- Jellycat 經典微笑與腮紅 -->
+                <circle cx="-11" cy="-6" r="2.6" fill="#1c1917"/>
+                <circle cx="11" cy="-6" r="2.6" fill="#1c1917"/>
+                <ellipse cx="-16" cy="-1" rx="3.5" ry="2" fill="#fb7185" opacity="0.6"/>
+                <ellipse cx="16" cy="-1" rx="3.5" ry="2" fill="#fb7185" opacity="0.6"/>
+                <path d="M-6 -2 Q0 5 6 -2" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+        `;
+
+        const SAFETY_SCENES = [
+            {
+                title: '歡迎搭乘酪梨航空',
+                subtitle: 'AVOCADO Air × Jellycat Special Edition',
+                speaker: 'AVOCADO 機長',
+                desc: '「哈囉！歡迎搭乘酪梨航空，我和小太陽要帶大家認識飛航安全囉～」',
+                img: 'image-removebg-preview (5).png',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="jcSky" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#0f2942"/>
+                                <stop offset="100%" stop-color="#22577a"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="320" height="160" fill="url(#jcSky)"/>
+                        <!-- 右上角微笑小太陽 -->
+                        <g transform="translate(268,36)">
+                            <animateTransform attributeName="transform" type="rotate" values="-8 268 36; 8 268 36; -8 268 36" dur="4s" repeatCount="indefinite" additive="sum"/>
+                            <circle r="18" fill="#facc15"/>
+                            <circle cx="-5" cy="-2" r="2" fill="#1c1917"/><circle cx="5" cy="-2" r="2" fill="#1c1917"/>
+                            <path d="M-4 4 Q0 8 4 4" fill="none" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/>
+                        </g>
+                        <!-- 移動中的蓬鬆雲朵 -->
+                        <g fill="#f8fafc" opacity="0.85">
+                            <ellipse cx="60" cy="136" rx="48" ry="18"><animate attributeName="cx" values="360;-60" dur="10s" repeatCount="indefinite"/></ellipse>
+                            <ellipse cx="220" cy="144" rx="64" ry="22"><animate attributeName="cx" values="380;-80" dur="7s" repeatCount="indefinite"/></ellipse>
+                        </g>
+                        <!-- AVOCADO 毛絨客機 (尾翼為可愛酪梨 Logo) -->
+                        <g transform="translate(155,84)">
+                            <animateTransform attributeName="transform" type="translate" values="155,86; 155,74; 155,86" dur="2.8s" repeatCount="indefinite"/>
+                            <!-- 尾翼與酪梨吉祥物 Logo -->
+                            <path d="M46 -8 L74 -40 L84 -36 L68 0 Z" fill="#f8fafc"/>
+                            <g transform="translate(67,-23) scale(0.45)">
+                                <!-- 酪梨外輪廓 -->
+                                <path d="M0 -18 C9 -18 13 -8 13 0 C16 8 14 19 0 19 C-14 19 -16 8 -13 0 C-13 -8 -9 -18 0 -18 Z" fill="#4d7c0f" stroke="#111827" stroke-width="2.5"/>
+                                <!-- 兩顆圓眼睛 -->
+                                <circle cx="-4.5" cy="-5" r="2.6" fill="#111827"/>
+                                <circle cx="4.5" cy="-5" r="2.6" fill="#111827"/>
+                                <!-- 下方圓圓酪梨籽 -->
+                                <ellipse cx="0" cy="7" rx="5.5" ry="6.5" fill="#92400e" stroke="#111827" stroke-width="1.5"/>
+                            </g>
+                            <!-- 胖胖毛絨機身 -->
+                            <ellipse cx="0" cy="0" rx="64" ry="30" fill="#f5f5dc"/>
+                            <path d="M-56 12 Q0 36 58 8 L58 18 Q0 40 -52 20 Z" fill="#4d7c0f"/>
+                            <!-- 微笑臉與駕駛窗 -->
+                            <rect x="-46" y="-16" width="24" height="10" rx="4" fill="#334155"/>
+                            <circle cx="-48" cy="4" r="2.6" fill="#1c1917"/><circle cx="-36" cy="4" r="2.6" fill="#1c1917"/>
+                            <path d="M-46 10 Q-42 15 -38 10" fill="none" stroke="#1c1917" stroke-width="2" stroke-linecap="round"/>
+                            <text x="12" y="4" text-anchor="middle" font-size="12" font-weight="900" fill="#111827" letter-spacing="0.5">AVOCADO</text>
+                            <!-- 機翼 -->
+                            <path d="M-6 12 L42 26 L12 34 L-20 18 Z" fill="#e7e5e4"/>
+                        </g>
+                        <text x="16" y="24" font-size="10" font-weight="700" fill="#bef264" letter-spacing="1.5">AVOCADO × JELLYCAT</text>
+                    </svg>`
+            },
+            {
+                title: '請繫妥安全帶',
+                subtitle: 'Fasten Your Seatbelt',
+                speaker: '小酪梨',
+                desc: '「安全帶指示燈亮起囉！快像我一樣把扣環喀擦扣緊，才不會暈頭轉向～」',
+                img: 'image-removebg-preview (3).png',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full bg-[#162214]">
+                        <rect x="44" y="24" width="66" height="88" rx="30" fill="#38bdf8" opacity="0.25" stroke="#475569" stroke-width="4"/>
+                        <rect x="116" y="20" width="88" height="120" rx="20" fill="#3f6212" opacity="0.5"/>
+                        <g transform="translate(160,86)">
+                            ${JELLYCAT_AVO}
+                            <rect x="-36" y="8" width="32" height="12" rx="3" fill="#1e293b">
+                                <animate attributeName="x" values="-46;-32;-32;-46" dur="3.4s" repeatCount="indefinite"/>
+                            </rect>
+                            <rect x="4" y="8" width="32" height="12" rx="3" fill="#1e293b">
+                                <animate attributeName="x" values="14;0;0;14" dur="3.4s" repeatCount="indefinite"/>
+                            </rect>
+                            <rect x="-12" y="4" width="24" height="20" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                            <circle cx="0" cy="14" r="24" fill="none" stroke="#a3e635" stroke-width="2" opacity="0">
+                                <animate attributeName="r" values="12;34" dur="3.4s" repeatCount="indefinite"/>
+                                <animate attributeName="opacity" values="0;0.9;0" dur="3.4s" repeatCount="indefinite"/>
+                            </circle>
+                        </g>
+                    </svg>`
+            },
+            {
+                title: '氧氣面罩使用說明',
+                subtitle: 'Oxygen Masks',
+                speaker: '毛絨小怪獸',
+                desc: '「如果客艙失壓，記得先拉下自己的氧氣面罩戴好，再幫忙身邊的夥伴喔！」',
+                img: 'image-removebg-preview (1).png',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full bg-[#111827]">
+                        <rect x="90" y="0" width="140" height="18" rx="4" fill="#334155"/>
+                        <g transform="translate(160,96)">
+                            ${JELLYCAT_AVO}
+                        </g>
+                        <g>
+                            <animateTransform attributeName="transform" type="translate" values="0,-24; 0,24; 0,20; 0,24" dur="3.2s" repeatCount="indefinite"/>
+                            <line x1="160" y1="0" x2="160" y2="66" stroke="#94a3b8" stroke-width="3" stroke-dasharray="4,3"/>
+                            <path d="M142 66 L178 66 L174 92 Q160 100 146 92 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+                            <circle cx="160" cy="80" r="8" fill="#fef08a" opacity="0.5">
+                                <animate attributeName="r" values="6;13;6" dur="1.6s" repeatCount="indefinite"/>
+                            </circle>
+                        </g>
+                    </svg>`
+            },
+            {
+                title: '救生衣穿著方式',
+                subtitle: 'Life Vest Under Your Seat',
+                speaker: '碎花兔兔',
+                desc: '「救生衣就在椅子底下！套過頭、扣好腰帶，走到機艙門前再拉紅色拉環充氣。」',
+                img: 'image-removebg-preview (6).jpg',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full bg-[#1c160c]">
+                        <g transform="translate(160,84)">
+                            <animateTransform attributeName="transform" type="scale" values="0.97;1.03;0.97" dur="2s" repeatCount="indefinite" additive="sum"/>
+                            ${JELLYCAT_AVO}
+                            <path d="M-32 -8 L32 -8 L36 32 Q0 42 -36 32 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.5" opacity="0.95"/>
+                            <rect x="-34" y="10" width="68" height="8" rx="3" fill="#1e293b"/>
+                            <rect x="-8" y="8" width="16" height="12" rx="2" fill="#e2e8f0"/>
+                            <line x1="20" y1="24" x2="20" y2="38" stroke="#ef4444" stroke-width="3"/>
+                            <circle cx="20" cy="40" r="5.5" fill="#ef4444">
+                                <animate attributeName="opacity" values="1;0.3;1" dur="0.9s" repeatCount="indefinite"/>
+                            </circle>
+                        </g>
+                    </svg>`
+            },
+            {
+                title: '留意緊急逃生出口',
+                subtitle: 'Emergency Exits & Floor Lighting',
+                speaker: '紅鼻子麋鹿',
+                desc: '「跟著地板亮晶晶的導引燈走，就能最快找到綠色的 EXIT 逃生出口啦！」',
+                img: 'image-removebg-preview (7).png',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full bg-[#09140a]">
+                        <polygon points="88,160 232,160 188,38 132,38" fill="#1e293b"/>
+                        <rect x="134" y="12" width="52" height="22" rx="4" fill="#22c55e"/>
+                        <text x="160" y="27" text-anchor="middle" font-size="12" font-weight="800" fill="#052e16">EXIT</text>
+                        <g fill="#a3e635">
+                            <circle cx="122" cy="142" r="4"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0s" repeatCount="indefinite"/></circle>
+                            <circle cx="198" cy="142" r="4"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0s" repeatCount="indefinite"/></circle>
+                            <circle cx="130" cy="110" r="3.5"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0.3s" repeatCount="indefinite"/></circle>
+                            <circle cx="190" cy="110" r="3.5"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0.3s" repeatCount="indefinite"/></circle>
+                            <circle cx="138" cy="78" r="3"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0.6s" repeatCount="indefinite"/></circle>
+                            <circle cx="182" cy="78" r="3"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" begin="0.6s" repeatCount="indefinite"/></circle>
+                        </g>
+                        <g transform="translate(160,126) scale(0.45)">
+                            <animateTransform attributeName="transform" type="translate" values="160,136; 160,84" dur="3.8s" repeatCount="indefinite" additive="replace"/>
+                            <animateTransform attributeName="transform" type="scale" values="0.5;0.34" dur="3.8s" repeatCount="indefinite" additive="sum"/>
+                            ${JELLYCAT_AVO}
+                        </g>
+                    </svg>`
+            },
+            {
+                title: '電子設備與飛航模式',
+                subtitle: 'Flight Mode Required',
+                speaker: '星星聖誕樹',
+                desc: '「起飛前記得把手機切換到飛航模式喔！祝大家在酪梨航空旅途愉快～」',
+                img: 'image-removebg-preview (9).png',
+                svg: `
+                    <svg viewBox="0 0 320 160" class="w-full h-full bg-[#151226]">
+                        <g transform="translate(110,92) scale(0.88)">
+                            ${JELLYCAT_AVO}
+                        </g>
+                        <g transform="translate(182,28)">
+                            <rect x="0" y="0" width="64" height="104" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+                            <rect x="8" y="14" width="48" height="74" rx="5" fill="#0f172a"/>
+                            <rect x="13" y="44" width="38" height="18" rx="9" fill="#65a30d"/>
+                            <circle cx="22" cy="53" r="6.5" fill="#ffffff">
+                                <animate attributeName="cx" values="22;42;42;22" dur="3.2s" repeatCount="indefinite"/>
+                            </circle>
+                            <path d="M32 24 L37 34 L32 32 L27 34 Z" fill="#bef264">
+                                <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" repeatCount="indefinite"/>
+                            </path>
+                        </g>
+                    </svg>`
+            }
+        ];
+
+        let safetyIdx = 0;
+        let safetyPlaying = true;
+        let safetyMandatory = false;
+        let safetyElapsed = 0;
+        let safetyTimer = null;
+        const SAFETY_SCENE_DURATION = 5000; // 每章節 5 秒
+
+        function renderSafetyScene() {
+            const scene = SAFETY_SCENES[safetyIdx];
+            const visual = document.getElementById('safety-visual');
+            // 立即更新標題、字幕、發言者與章節編號，避免卡在「正在載入安全示範...」
+            document.getElementById('safety-scene-badge').textContent = `${safetyIdx + 1} / ${SAFETY_SCENES.length}`;
+            document.getElementById('safety-speaker').textContent = scene.speaker;
+            document.getElementById('safety-desc').textContent = scene.desc;
+            document.getElementById('safety-title').textContent = scene.title;
+            document.getElementById('safety-subtitle').textContent = scene.subtitle;
+            // 立即渲染機上安全情境 SVG，保證不會黑屏
+            visual.innerHTML = scene.svg;
+
+            // 若同資料夾有您提供的去背娃娃圖檔，會保留機上安全背景與裝備，將娃娃合成在機艙內
+            if (scene.img) {
+                const probe = new Image();
+                probe.onload = () => {
+                    visual.innerHTML = `
+                        <div class="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0e1a12] via-[#132218] to-black">
+                            <!-- 保留原本的機上情境 SVG 作為背景與安全裝備層 -->
+                            <div class="absolute inset-0 opacity-90">${scene.svg}</div>
+                            <!-- 去背娃娃合成在客艙中央偏左/下方，與機上元素互動 -->
+                            <img src="${scene.img}" alt="${scene.title}" class="relative z-10 max-h-[72%] object-contain mx-auto mt-3 drop-shadow-[0_14px_28px_rgba(0,0,0,0.75)] animate-bounce" style="animation-duration: 2.8s;" />
+                            <!-- 右上角安全章節機上元素徽章 -->
+                            <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-black/60 backdrop-blur-md border border-lime-400/30 rounded-full px-3 py-1 text-[11px] font-semibold text-lime-300">
+                                <span class="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse"></span>
+                                <span>機上安全示範 · ${scene.title}</span>
+                            </div>
+                        </div>`;
+                };
+                probe.src = scene.img;
+            }
+
+            // 第一章同時嘗試載入真實飛機影片 avocado_plane.mp4（若與 HTML 放在同一資料夾）
+            if (safetyIdx === 0) {
+                const testVid = document.createElement('video');
+                testVid.src = 'avocado_plane.mp4';
+                testVid.muted = true;
+                testVid.autoplay = true;
+                testVid.loop = true;
+                testVid.playsInline = true;
+                testVid.className = 'w-full h-full object-cover';
+                testVid.oncanplay = () => {
+                    if (safetyIdx === 0) {
+                        visual.innerHTML = '';
+                        visual.appendChild(testVid);
+                        testVid.play().catch(() => {});
+                    }
+                };
+            }
+
+            document.getElementById('safety-dots').innerHTML = SAFETY_SCENES.map((_, i) => `
+                <div class="h-2 rounded-full transition-all ${i === safetyIdx ? 'w-6 bg-lime-400' : (i < safetyIdx ? 'w-2 bg-lime-500/50' : 'w-2 bg-white/20')}"></div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function startSafetyLoop() {
+            stopSafetyLoop();
+            safetyTimer = setInterval(() => {
+                if (!safetyPlaying) return;
+                safetyElapsed += 100;
+                const pct = Math.min(100, (safetyElapsed / SAFETY_SCENE_DURATION) * 100);
+                document.getElementById('safety-progress-bar').style.width = `${pct}%`;
+                if (safetyElapsed >= SAFETY_SCENE_DURATION) {
+                    safetyElapsed = 0;
+                    if (safetyIdx + 1 >= SAFETY_SCENES.length) {
+                        // 全部 6 章節播畢，解除強制鎖定並自動關閉
+                        safetyMandatory = false;
+                        closeModals();
+                        showToast('安全示範影片已播放完畢，祝您旅途愉快');
+                        return;
+                    }
+                    safetyIdx++;
+                    renderSafetyScene();
+                }
+            }, 100);
+        }
+
+        function stopSafetyLoop() {
+            if (safetyTimer) {
+                clearInterval(safetyTimer);
+                safetyTimer = null;
+            }
+        }
+
+        function triggerSafetyVideo() {
+            closeModals();
+            safetyIdx = 0;
+            safetyElapsed = 0;
+            safetyPlaying = true;
+            safetyMandatory = true;
+            document.getElementById('safety-progress-bar').style.width = '0%';
+            document.getElementById('modal-safety').classList.remove('hidden');
+            document.getElementById('modal-safety').classList.add('flex');
+            renderSafetyScene();
+            startSafetyLoop();
+        }
+
+        function triggerAnnouncement() {
+            if (safetyMandatory) return;
+            closeModals();
+            playCabinChime();
+            document.getElementById('modal-announcement').classList.remove('hidden');
+            document.getElementById('modal-announcement').classList.add('flex');
+        }
+
+        function closeModals() {
+            if (safetyMandatory) return;
+            stopSafetyLoop();
+            document.getElementById('modal-safety').classList.add('hidden');
+            document.getElementById('modal-safety').classList.remove('flex');
+            document.getElementById('modal-announcement').classList.add('hidden');
+            document.getElementById('modal-announcement').classList.remove('flex');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        // 全域鍵盤快捷鍵
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            const key = e.key.toLowerCase();
+            if (safetyMandatory) return; // 強制播放期間鎖定所有快捷鍵
+            if (key === 's') {
+                triggerSafetyVideo();
+            } else if (key === 'a') {
+                triggerAnnouncement();
+            } else if (key === 'l') {
+                triggerArrivalScreen();
+            } else if (key === 'm') {
+                if (document.getElementById('screen-app').classList.contains('active')) {
+                    showSection('map');
+                }
+            } else if (key === 'h') {
+                if (document.getElementById('screen-app').classList.contains('active')) {
+                    showSection('home');
+                }
+            } else if (key === 'escape') {
+                closeModals();
+            }
+        });
+
+        // 時鐘更新
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('header-clock').textContent = now.toTimeString().slice(0, 5);
+        }, 1000);
+
+        // ==================== 機上遊戲中心引擎 (5款完整遊戲) ====================
+        let activeGame = null;
+        let activeGameLoop = null;
+        let gameKeyHandler = null;
+
+        function setGameScore(val) {
+            const el = document.getElementById('game-score');
+            if (el) el.textContent = val;
+        }
+
+        function stopActiveGameTimers() {
+            if (activeGameLoop) {
+                clearInterval(activeGameLoop);
+                cancelAnimationFrame(activeGameLoop);
+                activeGameLoop = null;
+            }
+            if (gameKeyHandler) {
+                window.removeEventListener('keydown', gameKeyHandler);
+                gameKeyHandler = null;
+            }
+        }
+
+        function closeActiveGame() {
+            stopActiveGameTimers();
+            activeGame = null;
+            document.getElementById('game-stage').classList.add('hidden');
+            document.getElementById('games-lobby').classList.remove('hidden');
+            const backBtn = document.getElementById('game-back-btn');
+            backBtn.classList.add('hidden');
+            backBtn.classList.remove('flex');
+        }
+
+        function openGame(gameId) {
+            stopActiveGameTimers();
+            activeGame = gameId;
+            document.getElementById('games-lobby').classList.add('hidden');
+            document.getElementById('game-stage').classList.remove('hidden');
+            const backBtn = document.getElementById('game-back-btn');
+            backBtn.classList.remove('hidden');
+            backBtn.classList.add('flex');
+            setGameScore(0);
+
+            if (gameId === '2048') initGame2048();
+            else if (gameId === 'angry') initGameAngry();
+            else if (gameId === 'snake') initGameSnake();
+            else if (gameId === 'breakout') initGameBreakout();
+            else if (gameId === 'memory') initGameMemory();
+            else if (gameId === 'tictactoe') initGameTicTacToe();
+            else if (gameId === 'monopoly') initGameMonopoly();
+            lucide.createIcons();
+        }
+
+        function showSeatConnectUnavailable() {
+            showToast('跨座位區域網路連線功能暫時不支援，目前僅提供本機遊玩。');
+        }
+
+        // --- 1. 酪梨 2048 ---
+        function initGame2048() {
+            document.getElementById('game-stage-title').textContent = '🔢 酪梨 2048';
+            document.getElementById('game-stage-hint').textContent = '使用方向鍵或下方按鈕移動方塊，合併相同數字！';
+            const container = document.getElementById('game-container');
+            let board = Array(16).fill(0);
+            let score = 0;
+            const addTile = () => {
+                const empty = board.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
+                if (empty.length) board[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+            };
+            const slide = row => {
+                const arr = row.filter(v => v);
+                for (let i = 0; i < arr.length - 1; i++) {
+                    if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr[i + 1] = 0; }
+                }
+                const res = arr.filter(v => v);
+                while (res.length < 4) res.push(0);
+                return res;
+            };
+            const move = dir => {
+                const before = board.join(',');
+                for (let r = 0; r < 4; r++) {
+                    let row = [];
+                    if (dir === 'L' || dir === 'R') row = board.slice(r * 4, r * 4 + 4);
+                    else row = [board[r], board[r + 4], board[r + 8], board[r + 12]];
+                    if (dir === 'R' || dir === 'D') row.reverse();
+                    row = slide(row);
+                    if (dir === 'R' || dir === 'D') row.reverse();
+                    if (dir === 'L' || dir === 'R') row.forEach((v, c) => board[r * 4 + c] = v);
+                    else row.forEach((v, c) => board[c * 4 + r] = v);
+                }
+                if (before !== board.join(',')) { addTile(); setGameScore(score); render(); }
+            };
+            const colors = { 0:'bg-white/5 text-transparent', 2:'bg-lime-900/60 text-lime-100', 4:'bg-lime-800/80 text-lime-100', 8:'bg-amber-600/80 text-white', 16:'bg-orange-600/80 text-white', 32:'bg-rose-600/80 text-white', 64:'bg-red-600 text-white', 128:'bg-yellow-500 text-black', 256:'bg-yellow-400 text-black' };
+            const render = () => {
+                container.innerHTML = `
+                    <div class="grid grid-cols-4 gap-2 w-full max-w-[280px] p-2 bg-black/40 rounded-2xl border border-white/10">
+                        ${board.map(v => `<div class="h-14 sm:h-16 rounded-xl flex items-center justify-center font-bold text-lg ${colors[v] || 'bg-lime-400 text-black'}">${v || ''}</div>`).join('')}
+                    </div>
+                    <div class="mt-4 flex flex-col items-center gap-2">
+                        <button onclick="window._g2048('U')" class="w-12 h-10 rounded-xl bg-white/10 hover:bg-lime-600 text-sm font-bold">↑</button>
+                        <div class="flex gap-2">
+                            <button onclick="window._g2048('L')" class="w-12 h-10 rounded-xl bg-white/10 hover:bg-lime-600 text-sm font-bold">←</button>
+                            <button onclick="window._g2048('D')" class="w-12 h-10 rounded-xl bg-white/10 hover:bg-lime-600 text-sm font-bold">↓</button>
+                            <button onclick="window._g2048('R')" class="w-12 h-10 rounded-xl bg-white/10 hover:bg-lime-600 text-sm font-bold">→</button>
+                        </div>
+                    </div>`;
+            };
+            window._g2048 = move;
+            gameKeyHandler = e => {
+                if (e.key === 'ArrowLeft') move('L');
+                else if (e.key === 'ArrowRight') move('R');
+                else if (e.key === 'ArrowUp') move('U');
+                else if (e.key === 'ArrowDown') move('D');
+            };
+            window.addEventListener('keydown', gameKeyHandler);
+            addTile(); addTile(); render();
+        }
+
+        // --- 2. 憤怒酪梨 (簡化物理彈射) ---
+        function initGameAngry() {
+            document.getElementById('game-stage-title').textContent = '🥑 憤怒酪梨';
+            document.getElementById('game-stage-hint').textContent = '調整角度與力道，點擊發射酪梨種子擊中目標！';
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <canvas id="angry-canvas" width="460" height="220" class="w-full max-w-[460px] rounded-2xl bg-sky-950 border border-white/15"></canvas>
+                <div class="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs">
+                    <label class="flex items-center gap-2">角度 <input id="ang-deg" type="range" min="15" max="75" value="40" class="accent-lime-400"></label>
+                    <label class="flex items-center gap-2">力道 <input id="ang-pwr" type="range" min="8" max="18" value="13" class="accent-lime-400"></label>
+                    <button onclick="window._angryFire()" class="bg-lime-600 hover:bg-lime-500 text-white font-bold px-4 py-1.5 rounded-xl">發射！</button>
+                </div>`;
+            const canvas = document.getElementById('angry-canvas');
+            const ctx = canvas.getContext('2d');
+            let score = 0;
+            let target = { x: 340 + Math.random() * 70, y: 175, r: 18 };
+            let ball = null;
+            const draw = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#3f6212'; ctx.fillRect(0, 195, canvas.width, 25);
+                ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(50, 175, 10, 0, Math.PI * 2); ctx.fill();
+                if (ball) {
+                    ball.x += ball.vx; ball.y += ball.vy; ball.vy += 0.35;
+                    ctx.fillStyle = '#84cc16'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 9, 0, Math.PI * 2); ctx.fill();
+                    if (Math.hypot(ball.x - target.x, ball.y - target.y) < target.r + 9) {
+                        score += 100; setGameScore(score); showToast('🎯 正中目標！+100 分');
+                        target.x = 240 + Math.random() * 170; ball = null;
+                    } else if (ball.y > 200 || ball.x > 470) { ball = null; }
+                }
+                if (activeGame === 'angry') activeGameLoop = requestAnimationFrame(draw);
+            };
+            window._angryFire = () => {
+                if (ball) return;
+                const deg = parseFloat(document.getElementById('ang-deg').value) * Math.PI / 180;
+                const pwr = parseFloat(document.getElementById('ang-pwr').value);
+                ball = { x: 50, y: 175, vx: Math.cos(deg) * pwr, vy: -Math.sin(deg) * pwr };
+            };
+            draw();
+        }
+
+        // --- 3. 酪梨貪食蛇 ---
+        function initGameSnake() {
+            document.getElementById('game-stage-title').textContent = '🐍 酪梨貪食蛇';
+            document.getElementById('game-stage-hint').textContent = '使用方向鍵或下方按鈕控制方向，吃掉紅點！';
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <canvas id="snake-canvas" width="280" height="280" class="rounded-2xl bg-black/60 border border-white/15"></canvas>
+                <div class="mt-3 flex flex-col items-center gap-1.5">
+                    <button onclick="window._snkDir(0,-1)" class="w-11 h-9 rounded-lg bg-white/10 hover:bg-lime-600 font-bold">↑</button>
+                    <div class="flex gap-1.5">
+                        <button onclick="window._snkDir(-1,0)" class="w-11 h-9 rounded-lg bg-white/10 hover:bg-lime-600 font-bold">←</button>
+                        <button onclick="window._snkDir(0,1)" class="w-11 h-9 rounded-lg bg-white/10 hover:bg-lime-600 font-bold">↓</button>
+                        <button onclick="window._snkDir(1,0)" class="w-11 h-9 rounded-lg bg-white/10 hover:bg-lime-600 font-bold">→</button>
+                    </div>
+                </div>`;
+            const ctx = document.getElementById('snake-canvas').getContext('2d');
+            const sz = 14, grid = 20;
+            let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, food = { x: 15, y: 10 }, score = 0;
+            window._snkDir = (x, y) => { if (dir.x + x !== 0 || dir.y + y !== 0) dir = { x, y }; };
+            gameKeyHandler = e => {
+                if (e.key === 'ArrowUp') window._snkDir(0, -1);
+                if (e.key === 'ArrowDown') window._snkDir(0, 1);
+                if (e.key === 'ArrowLeft') window._snkDir(-1, 0);
+                if (e.key === 'ArrowRight') window._snkDir(1, 0);
+            };
+            window.addEventListener('keydown', gameKeyHandler);
+            activeGameLoop = setInterval(() => {
+                const head = { x: (snake[0].x + dir.x + grid) % grid, y: (snake[0].y + dir.y + grid) % grid };
+                if (snake.some(s => s.x === head.x && s.y === head.y)) { snake = [{ x: 10, y: 10 }]; score = 0; setGameScore(0); showToast('撞到自己囉！重新開始'); return; }
+                snake.unshift(head);
+                if (head.x === food.x && head.y === food.y) {
+                    score += 10; setGameScore(score);
+                    food = { x: Math.floor(Math.random() * grid), y: Math.floor(Math.random() * grid) };
+                } else { snake.pop(); }
+                ctx.clearRect(0, 0, 280, 280);
+                ctx.fillStyle = '#fb7185'; ctx.fillRect(food.x * sz + 2, food.y * sz + 2, sz - 4, sz - 4);
+                ctx.fillStyle = '#a3e635'; snake.forEach(s => ctx.fillRect(s.x * sz + 1, s.y * sz + 1, sz - 2, sz - 2));
+            }, 140);
+        }
+
+        // --- 4. 酪梨打磚塊 ---
+        function initGameBreakout() {
+            document.getElementById('game-stage-title').textContent = '🧱 酪梨打磚塊';
+            document.getElementById('game-stage-hint').textContent = '在畫布上滑動滑鼠或手指來移動底部擋板';
+            const container = document.getElementById('game-container');
+            container.innerHTML = `<canvas id="brk-canvas" width="360" height="240" class="w-full max-w-[360px] rounded-2xl bg-black/60 border border-white/15 cursor-pointer"></canvas>`;
+            const canvas = document.getElementById('brk-canvas');
+            const ctx = canvas.getContext('2d');
+            let px = 140, bx = 180, by = 180, vx = 2.6, vy = -2.6, score = 0;
+            const bricks = [];
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) bricks.push({ x: c * 56 + 14, y: r * 22 + 20, alive: true });
+            const movePad = clientX => {
+                const rect = canvas.getBoundingClientRect();
+                px = Math.max(0, Math.min(canvas.width - 80, (clientX - rect.left) * (canvas.width / rect.width) - 40));
+            };
+            canvas.addEventListener('mousemove', e => movePad(e.clientX));
+            canvas.addEventListener('touchmove', e => { if (e.touches[0]) movePad(e.touches[0].clientX); });
+            const draw = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                bx += vx; by += vy;
+                if (bx < 6 || bx > canvas.width - 6) vx = -vx;
+                if (by < 6) vy = -vy;
+                if (by > 212 && by < 224 && bx > px && bx < px + 80) vy = -Math.abs(vy);
+                if (by > 245) { bx = 180; by = 180; vy = -2.6; }
+                bricks.forEach(b => {
+                    if (!b.alive) return;
+                    if (bx > b.x && bx < b.x + 48 && by > b.y && by < b.y + 14) { b.alive = false; vy = -vy; score += 20; setGameScore(score); }
+                    ctx.fillStyle = '#84cc16'; ctx.fillRect(b.x, b.y, 48, 14);
+                });
+                ctx.fillStyle = '#f8fafc'; ctx.fillRect(px, 218, 80, 10);
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+                if (activeGame === 'breakout') activeGameLoop = requestAnimationFrame(draw);
+            };
+            draw();
+        }
+
+        // --- 5. 記憶翻牌配對 ---
+        function initGameMemory() {
+            document.getElementById('game-stage-title').textContent = '🃏 記憶翻牌配對';
+            document.getElementById('game-stage-hint').textContent = '翻開兩張相同的飛行圖示即可完成配對';
+            const container = document.getElementById('game-container');
+            const icons = ['✈️', '🥑', '🗼', '☁️', '🎧', '🧳', '✈️', '🥑', '🗼', '☁️', '🎧', '🧳'].sort(() => Math.random() - 0.5);
+            let flipped = [], matched = new Set(), score = 0;
+            const render = () => {
+                container.innerHTML = `<div class="grid grid-cols-4 gap-2.5 w-full max-w-[280px]">
+                    ${icons.map((ic, i) => {
+                        const open = flipped.includes(i) || matched.has(i);
+                        return `<button onclick="window._memFlip(${i})" class="h-16 rounded-2xl text-2xl border transition ${open ? 'bg-lime-500/25 border-lime-400' : 'bg-white/10 border-white/10 hover:bg-white/20'}">${open ? ic : '❓'}</button>`;
+                    }).join('')}
+                </div>`;
+            };
+            window._memFlip = i => {
+                if (flipped.length === 2 || flipped.includes(i) || matched.has(i)) return;
+                flipped.push(i); render();
+                if (flipped.length === 2) {
+                    const [a, b] = flipped;
+                    if (icons[a] === icons[b]) {
+                        matched.add(a); matched.add(b); flipped = []; score += 50; setGameScore(score);
+                        if (matched.size === icons.length) showToast('🎉 全部配對完成！');
+                        render();
+                    } else { setTimeout(() => { flipped = []; render(); }, 650); }
+                }
+            };
+            render();
+        }
+
+        // --- 6. 圈圈叉叉 (支援跨座位連線提示) ---
+        function initGameTicTacToe() {
+            document.getElementById('game-stage-title').textContent = '⭕ 圈圈叉叉';
+            document.getElementById('game-stage-hint').textContent = '本機輪流點擊下棋，或點擊下方按鈕邀請其他座位';
+            const container = document.getElementById('game-container');
+            let cells = Array(9).fill('');
+            let turn = 'O';
+            let winner = null;
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            const checkWin = () => {
+                for (const [a,b,c] of wins) {
+                    if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return cells[a];
+                }
+                return cells.every(Boolean) ? 'DRAW' : null;
+            };
+            const render = () => {
+                container.innerHTML = `
+                    <div class="mb-3 flex items-center gap-2 text-xs">
+                        <span class="bg-black/40 border border-white/10 px-3 py-1 rounded-full">${winner ? (winner === 'DRAW' ? '平手！' : `🎉 勝方：${winner}`) : `輪到：${turn}`}</span>
+                        <button onclick="showSeatConnectUnavailable()" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 px-3 py-1 rounded-full transition">連線其他座位 (暫時不支援)</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5 w-full max-w-[270px]">
+                        ${cells.map((v, i) => `<button onclick="window._tttMove(${i})" class="h-20 sm:h-24 rounded-2xl text-3xl sm:text-4xl font-bold border transition ${v === 'O' ? 'bg-lime-500/20 border-lime-400 text-lime-300' : (v === 'X' ? 'bg-rose-500/20 border-rose-400 text-rose-300' : 'bg-white/10 border-white/10 hover:bg-white/20')}">${v}</button>`).join('')}
+                    </div>`;
+            };
+            window._tttMove = i => {
+                if (winner || cells[i]) return;
+                cells[i] = turn;
+                winner = checkWin();
+                if (winner && winner !== 'DRAW') {
+                    setGameScore(winner === 'O' ? 100 : 50);
+                    showToast(`${winner} 獲勝！`);
+                } else {
+                    turn = turn === 'O' ? 'X' : 'O';
+                }
+                render();
+            };
+            render();
+        }
+
+        // --- 7. 航空大富翁 (支援跨座位連線提示) ---
+        function initGameMonopoly() {
+            document.getElementById('game-stage-title').textContent = '🎲 航空大富翁';
+            document.getElementById('game-stage-hint').textContent = '擲骰子環遊全球航點，購買機場領取通行費！';
+            const container = document.getElementById('game-container');
+            const tiles = [
+                { code: 'START', name: '起點 +$200', price: 0, owner: null },
+                { code: 'TPE', name: '台北', price: 150, owner: null },
+                { code: 'NRT', name: '東京', price: 220, owner: null },
+                { code: 'ICN', name: '首爾', price: 180, owner: null },
+                { code: 'TAX', name: '機場稅 -$80', price: -80, owner: null },
+                { code: 'SIN', name: '新加坡', price: 240, owner: null },
+                { code: 'LHR', name: '倫敦', price: 300, owner: null },
+                { code: 'JFK', name: '紐約', price: 320, owner: null }
+            ];
+            let pos = 0, cash = 1000, lastDice = '-';
+            const render = () => {
+                setGameScore(cash);
+                container.innerHTML = `
+                    <div class="w-full space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="bg-black/40 border border-white/10 px-3 py-1.5 rounded-xl">座位 6K 資金：<strong class="text-amber-300 font-mono">$${cash}</strong> · 骰子：<strong>${lastDice}</strong></span>
+                            <button onclick="showSeatConnectUnavailable()" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 px-3 py-1.5 rounded-xl transition">邀請其他座位連線 (暫時不支援)</button>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            ${tiles.map((t, i) => `
+                                <div class="p-2.5 rounded-2xl border text-center transition ${i === pos ? 'bg-lime-500/25 border-lime-400 scale-[1.03]' : (t.owner === '6K' ? 'bg-amber-500/15 border-amber-400/40' : 'bg-white/5 border-white/10')}">
+                                    <div class="text-[10px] font-mono text-white/60">${t.code} ${i === pos ? '✈️' : ''}</div>
+                                    <div class="text-xs font-bold mt-0.5">${t.name}</div>
+                                    <div class="text-[10px] text-lime-300 mt-0.5">${t.price > 0 ? (t.owner ? '已擁有' : '$' + t.price) : ''}</div>
+                                </div>`).join('')}
+                        </div>
+                        <div class="flex justify-center">
+                            <button onclick="window._rollMonopoly()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-8 py-2.5 rounded-xl text-sm transition shadow-lg">🎲 擲骰子前進</button>
+                        </div>
+                    </div>`;
+            };
+            window._rollMonopoly = () => {
+                const d = Math.floor(Math.random() * 6) + 1;
+                lastDice = d;
+                const oldPos = pos;
+                pos = (pos + d) % tiles.length;
+                if (pos < oldPos) { cash += 200; showToast('經過起點！獲得 $200'); }
+                const tile = tiles[pos];
+                if (tile.code === 'TAX') {
+                    cash -= 80;
+                    showToast('抵達機場稅，支付 $80');
+                } else if (tile.price > 0 && !tile.owner && cash >= tile.price) {
+                    cash -= tile.price;
+                    tile.owner = '6K';
+                    showToast(`購買了 ${tile.name} 航點 (-$${tile.price})`);
+                } else if (tile.owner === '6K') {
+                    cash += 50;
+                    showToast(`回到自己的 ${tile.name}，領取收益 +$50`);
+                }
+                render();
+            };
+            render();
+        }
+
+        // 啟動初始化
+        window.onload = () => {
+            renderContentCards();
+            previewRouteImage();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
