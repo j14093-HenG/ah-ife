@@ -72,7 +72,7 @@
             const lat2 = b.lat * Math.PI / 180;
             const y = Math.sin(dLng) * Math.cos(lat2);
             const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
-            return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 - 45;
+            return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
         }
 
         const MOVIES = [
@@ -171,9 +171,9 @@
             '東南亞 South East Asia': 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1600&q=80',
             '中東與印度 Middle East & India': 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80',
             '歐洲 Europe': 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1600&q=80',
-            // 非洲 Africa (EGG, NGR 就是旺估)
-            EGG: { name: '新蛋蘭 New Eggland (旺估)', region: '非洲 Africa', flight: 'AH 701', lat: -1.2921, lng: 36.8219 },
-            NGR: { name: '德瑟雷特 Deseret (旺估)', region: '非洲 Africa', flight: 'AH 703', lat: -6.2088, lng: 14.2333 }
+            '大洋洲 Oceania': 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1600&q=80',
+            '美洲 America': 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1600&q=80',
+            '非洲 Africa': 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1600&q=80'
         };
 
         const AIRPORTS = {
@@ -271,9 +271,9 @@
             EZE: { name: '布宜諾斯艾利斯 Buenos Aires', region: '美洲 America', flight: 'AH 30', lat: -34.8222, lng: -58.5358 },
 
             // 非洲 Africa
-            EGG: { name: '新蛋蘭 New Eggland', region: '非洲 Africa', flight: 'AH 701', lat: -1.2921, lng: 36.8219 },
-            NGR: { name: '德瑟雷特 Deseret', region: '非洲 Africa', flight: 'AH 703', lat: -6.2088, lng: 14.2333 },
-            WGU: { name: '旺估 Wanggu', region: '非洲 Africa', flight: 'AH 705', lat: 6.5244, lng: 3.3792 }
+            // 非洲 Africa (EGG, NGR 就是旺估)
+            EGG: { name: '新蛋蘭 New Eggland (旺估)', region: '非洲 Africa', flight: 'AH 701', lat: -1.2921, lng: 36.8219 },
+            NGR: { name: '德瑟雷特 Deseret (旺估)', region: '非洲 Africa', flight: 'AH 703', lat: -6.2088, lng: 14.2333 }
         };
 
         // 補齊預設背景圖
@@ -1690,7 +1690,7 @@
                             <div><div class="font-bold text-sm">電視節目與卡通</div><div class="text-[11px] text-white/50 mt-0.5">Friends · Snoopy · Bluey</div></div>
                         </button>
                         <button onclick="showSection('youtube')" class="snap-start shrink-0 w-44 sm:w-52 glass-card rounded-3xl p-5 text-left flex flex-col justify-between h-40">
-                            <div class="w-11 h-11 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center"><i data-lucide="youtube" class="w-6 h-6"></i></div>
+                            <div class="w-11 h-11 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-6 h-6 fill-current"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></div>
                             <div><div class="font-bold text-sm">YouTube 專區</div><div class="text-[11px] text-white/50 mt-0.5">精選影片隨選即看</div></div>
                         </button>
                         <button onclick="showSection('games')" class="snap-start shrink-0 w-44 sm:w-52 glass-card rounded-3xl p-5 text-left flex flex-col justify-between h-40">
@@ -1750,7 +1750,7 @@
             <!-- 分頁：YouTube -->
             <section id="section-youtube" class="content-section hidden space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h2 class="text-xl font-bold flex items-center gap-2"><i data-lucide="youtube" class="w-5 h-5 text-red-400"></i>YouTube 專區</h2>
+                    <h2 class="text-xl font-bold flex items-center gap-2"><svg viewBox="0 0 24 24" class="w-5 h-5 fill-red-400"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>YouTube 專區</h2>
                     <div class="flex flex-wrap items-center gap-2">
                         <input id="yt-url-input" type="text" placeholder="貼上 YouTube 網址或 ID" class="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-400 w-52">
                         <button onclick="loadCustomYouTube()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold">播放</button>
@@ -1829,7 +1829,7 @@
             <button data-nav="map" onclick="showSection('map')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="map" class="w-4 h-4"></i>地圖</button>
             <button data-nav="movies" onclick="showSection('movies')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="film" class="w-4 h-4"></i>電影</button>
             <button data-nav="shows" onclick="showSection('shows')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="tv" class="w-4 h-4"></i>節目</button>
-            <button data-nav="youtube" onclick="showSection('youtube')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="youtube" class="w-4 h-4"></i>YT</button>
+            <button data-nav="youtube" onclick="showSection('youtube')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><svg viewBox="0 0 24 24" class="w-4 h-4 fill-current"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>YT</button>
             <button data-nav="games" onclick="showSection('games')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="gamepad-2" class="w-4 h-4"></i>遊戲</button>
             <button data-nav="music" onclick="showSection('music')" class="nav-btn px-3 py-2 rounded-xl flex flex-col items-center gap-0.5 text-[10px] text-white/60"><i data-lucide="headphones" class="w-4 h-4"></i>音樂</button>
         </nav>
